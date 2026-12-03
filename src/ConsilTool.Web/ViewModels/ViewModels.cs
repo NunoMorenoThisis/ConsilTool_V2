@@ -1,0 +1,70 @@
+using System.ComponentModel.DataAnnotations;
+using ConsilTool.Application.Abstractions;
+using ConsilTool.Domain.Entities;
+using ConsilTool.Domain.Enums;
+
+namespace ConsilTool.Web.ViewModels;
+
+public class LoginVm
+{
+    [Required(ErrorMessage = "Indique o utilizador.")] public string Utilizador { get; set; } = "";
+    [Required(ErrorMessage = "Indique a palavra-passe."), DataType(DataType.Password)] public string Password { get; set; } = "";
+    public string? ReturnUrl { get; set; }
+}
+
+public class MudarPasswordVm
+{
+    [Required(ErrorMessage = "Indique a palavra-passe atual."), DataType(DataType.Password), Display(Name = "Palavra-passe atual")] public string Atual { get; set; } = "";
+    [Required(ErrorMessage = "Indique a nova palavra-passe."), DataType(DataType.Password), Display(Name = "Nova palavra-passe")] public string Nova { get; set; } = "";
+    [Compare(nameof(Nova), ErrorMessage = "A confirmação não coincide."), DataType(DataType.Password), Display(Name = "Confirmar")] public string Confirmar { get; set; } = "";
+}
+
+public class PainelVm
+{
+    public int PorImportar { get; set; }      // por validar, validados e com erro (ainda não enviados nem rejeitados)
+    public int Importados { get; set; }
+    public int Rejeitados { get; set; }
+    public bool VerVeiculos { get; set; }
+    public bool VerFerramentas { get; set; }
+    public int Utilizadores { get; set; }
+}
+
+public class VeiculoListaVm
+{
+    public PaginaResultado<Veiculo> Pagina { get; set; } = null!;
+    public string? Texto { get; set; }
+    public EstadoVeiculo? Estado { get; set; }
+    public OrigemImportacao? Origem { get; set; }
+    public bool? Importado { get; set; }
+}
+
+public class VeiculoFormVm
+{
+    public int? Id { get; set; }
+    [Required(ErrorMessage = "O VIN é obrigatório."), RegularExpression("^[A-Za-z0-9]{17}$", ErrorMessage = "O VIN deve ter exatamente 17 caracteres alfanuméricos, sem espaços nem símbolos.")]
+    [Display(Name = "VIN (chassis)")] public string? Vin { get; set; }
+    [Required(ErrorMessage = "A marca é obrigatória.")] [Display(Name = "Marca")] public string? CodMarca { get; set; }
+    [Required(ErrorMessage = "O modelo é obrigatório.")] [Display(Name = "Modelo")] public string? CodModelo { get; set; }
+    [Range(0, int.MaxValue, ErrorMessage = "Quilómetros inválidos.")] [Display(Name = "Km")] public int Km { get; set; }
+    [Required(ErrorMessage = "Escolha o tipo de importação.")] [Display(Name = "Tipo de importação")] public string? TipoImport { get; set; }
+    [Required(ErrorMessage = "A matrícula é obrigatória.")] [Display(Name = "Matrícula")] public string? Matricula { get; set; }
+    [Display(Name = "Observações")] public string? Observacoes { get; set; }
+
+    public IReadOnlyList<ItemCodigo> Marcas { get; set; } = [];
+    public IReadOnlyList<ItemCodigo> Modelos { get; set; } = [];
+    public string[] Tipos { get; set; } = [];
+    public int ObservacoesMax { get; set; }
+    public string? MatriculaAnterior { get; set; }
+}
+
+public class UtilizadorVm
+{
+    public string? Id { get; set; }
+    [Required(ErrorMessage = "Indique o utilizador.")] [Display(Name = "Utilizador")] public string UserName { get; set; } = "";
+    [Required(ErrorMessage = "Indique o nome.")] [Display(Name = "Nome")] public string Nome { get; set; } = "";
+    [Required(ErrorMessage = "Escolha o perfil.")] [Display(Name = "Perfil")] public string Perfil { get; set; } = "";
+    [Display(Name = "Palavra-passe inicial"), DataType(DataType.Password)] public string? Password { get; set; }
+    public bool Ativo { get; set; } = true;
+}
+
+public class UtilizadorLinha { public string Id = ""; public string UserName = ""; public string Nome = ""; public string Perfil = ""; public bool Ativo; public bool Bloqueado; }

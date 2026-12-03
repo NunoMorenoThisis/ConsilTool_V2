@@ -1,0 +1,16 @@
+@model PainelVm
+@{ ViewData["Title"] = "Painel"; }
+<h1 class="h4 mb-3">Painel</h1>
+<div class="row g-3">
+  @if (Model.VerVeiculos)
+  {
+    <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Veiculos" asp-action="Index" asp-route-importado="false"><div class="ct-cartao"><div>Por importar</div><div class="ct-total">@Model.PorImportar</div></div></a></div>
+    <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Veiculos" asp-action="Index" asp-route-estado="@EstadoVeiculo.Importado"><div class="ct-cartao"><div>Importados</div><div class="ct-total">@Model.Importados</div></div></a></div>
+    <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Veiculos" asp-action="Index" asp-route-estado="@EstadoVeiculo.Rejeitado"><div class="ct-cartao"><div>Rejeitados</div><div class="ct-total">@Model.Rejeitados</div></div></a></div>
+  }
+  @if (Model.VerFerramentas)
+  {
+    <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Utilizadores" asp-action="Index"><div class="ct-cartao"><div>Utilizadores</div><div class="ct-total">@Model.Utilizadores</div></div></a></div>
+  }
+</div>
+@if (Model.VerVeiculos) { <p class="mt-3 text-muted">Os últimos erros de importação aparecerão aqui quando existir a importação para a faturação.</p> }

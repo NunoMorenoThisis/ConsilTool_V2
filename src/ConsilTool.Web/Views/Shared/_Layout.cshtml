@@ -1,0 +1,55 @@
+@{
+    var perfis = User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value).ToList();
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Ativo(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "ativo" : "";
+    var autenticado = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ConsilTool</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <div class="ct-header">
+            <a class="ct-titulo" asp-controller="Painel" asp-action="Index">ConsilTool</a>
+            @if (autenticado && AppPermissions.Tem(perfis, Opcao.Veiculos))
+            {
+                @* Pesquisa global por matrícula, sempre visível *@
+                <form class="ct-pesquisa" asp-controller="Pesquisa" asp-action="Index" method="get">
+                    <input class="form-control form-control-sm" name="q" placeholder="Pesquisar matrícula…" aria-label="Pesquisar matrícula" />
+                    <button class="btn btn-sm btn-ct" type="submit">Ir</button>
+                </form>
+            }
+            @if (autenticado)
+            {
+                <form class="ct-user" asp-controller="Conta" asp-action="Logout" method="post">
+                    @(User.FindFirst("nome")?.Value ?? User.Identity!.Name)
+                    <button type="submit" class="btn btn-link btn-sm">Terminar sessão</button>
+                </form>
+            }
+        </div>
+        @if (autenticado)
+        {
+            <nav class="ct-menu">
+                <a class="@Ativo("Painel")" asp-controller="Painel" asp-action="Index">Painel</a>
+                @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Veiculos")" asp-controller="Veiculos" asp-action="Index">Veículos</a> }
+                @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index">Ferramentas</a> }
+            </nav>
+        }
+    </header>
+    <main class="container-fluid py-3 px-4">
+        @if (TempData["ok"] is string ok) { <div class="alert alert-success">@ok</div> }
+        @if (TempData["erro"] is string erro) { <div class="alert alert-danger">@erro</div> }
+        @RenderBody()
+    </main>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

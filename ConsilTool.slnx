@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ConsilTool.Application/ConsilTool.Application.csproj" />
+    <Project Path="src/ConsilTool.Domain/ConsilTool.Domain.csproj" />
+    <Project Path="src/ConsilTool.Infrastructure/ConsilTool.Infrastructure.csproj" />
+    <Project Path="src/ConsilTool.Web/ConsilTool.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ConsilTool.Tests/ConsilTool.Tests.csproj" />
+  </Folder>
+</Solution>

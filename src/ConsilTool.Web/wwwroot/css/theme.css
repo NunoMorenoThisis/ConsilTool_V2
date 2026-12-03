@@ -1,0 +1,23 @@
+/* TODAS as cores da aplicação ficam aqui, para serem fáceis de alterar. */
+@font-face {
+  font-family: "Vipnagorgialla";
+  src: url("../fonts/vipnagorgialla.ttf") format("truetype");
+  font-weight: normal; font-style: normal;           /* só existe Regular: o negrito e o itálico são sintetizados */
+}
+:root {
+  --cor-fundo: #CECECE;
+  --cor-cabecalho: #000000;
+  --cor-menu-fundo: #000000;
+  --cor-menu-texto: rgb(193, 85, 0);                 /* #C15500 */
+  --cor-titulo: #FFFFFF;
+  --cor-texto: #212529;
+  --cor-cartao: #FFFFFF;
+  --cor-borda: #AAAAAA;
+  --cor-destaque: #C15500;
+  --cor-estado-porvalidar: #6c757d;
+  --cor-estado-validado: #198754;
+  --cor-estado-erro: #dc3545;
+  --cor-estado-rejeitado: #8a6d3b;
+  --cor-estado-importado: #0d6efd;
+  --cor-aviso-campo: #FFF3B0;                        /* campos incertos (amarelo) */
+}

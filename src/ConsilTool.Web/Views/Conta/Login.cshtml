@@ -1,0 +1,13 @@
+@model LoginVm
+@{ ViewData["Title"] = "Entrar"; }
+<div class="ct-cartao mx-auto" style="max-width:24rem">
+  <h1 class="h4 mb-3">Entrar</h1>
+  <form asp-action="Login" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="mb-3"><label asp-for="Utilizador" class="form-label">Utilizador</label><input asp-for="Utilizador" class="form-control" autofocus autocomplete="username" /><span asp-validation-for="Utilizador" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Password" class="form-label">Palavra-passe</label><input asp-for="Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+    <button class="btn btn-ct w-100" type="submit">Entrar</button>
+  </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

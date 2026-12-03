@@ -1,0 +1,15 @@
+@model IReadOnlyList<ConsilTool.Domain.Entities.AuditEntry>
+@{ ViewData["Title"] = "Histórico"; var v = (ConsilTool.Domain.Entities.Veiculo)ViewBag.Veiculo; }
+<div class="ct-cartao">
+  <h1 class="h4">Histórico — @v.Matricula <small class="text-muted vin-input">@v.Vin</small></h1>
+  <p class="text-muted">@v.DescMarca @v.DescModelo · <span class="badge badge-estado-@v.Estado">@v.Estado</span> · só de leitura</p>
+  <div class="tl">
+    @foreach (var a in Model)
+    {
+      <div class="tl-item"><div><b>@a.Accao</b> <span class="text-muted">— @a.Utilizador, @a.Quando.ToString("dd/MM/yyyy HH:mm:ss")</span></div>
+      @if (!string.IsNullOrEmpty(a.Detalhe)) { <div class="small">@a.Detalhe</div> }</div>
+    }
+    @if (!Model.Any()) { <div class="text-muted">Sem eventos registados.</div> }
+  </div>
+  <a class="btn btn-outline-secondary" asp-action="Index">Voltar</a>
+</div>

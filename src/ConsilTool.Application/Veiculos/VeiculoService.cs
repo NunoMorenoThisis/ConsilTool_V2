@@ -1,0 +1,151 @@
+using ConsilTool.Application.Abstractions;
+using ConsilTool.Application.Options;
+using ConsilTool.Domain.Entities;
+using ConsilTool.Domain.Enums;
+using ConsilTool.Domain.Rules;
+using Microsoft.Extensions.Options;
+
+namespace ConsilTool.Application.Veiculos;
+
+/// <summary>Dados editáveis de um veículo (formulário manual e edição).</summary>
+public class VeiculoInput
+{
+    public string? Vin { get; set; }
+    public string? CodMarca { get; set; }
+    public string? CodModelo { get; set; }
+    public int Km { get; set; }
+    public string? TipoImport { get; set; }
+    public string? Matricula { get; set; }
+    public string? Observacoes { get; set; }
+}
+
+/// <summary>Resultado de uma operação: erros por campo (chave vazia = erro geral).</summary>
+public class Resultado
+{
+    public Dictionary<string, string> Erros { get; } = new();
+    public bool Ok => Erros.Count == 0;
+    public int? Id { get; set; }
+    public void Erro(string campo, string msg) => Erros[campo] = msg;
+}
+
+/// <summary>Regras de negócio do CRUD de veículos.</summary>
+public class VeiculoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditService audit,
+    ICurrentUser user, IOptions<VeiculoOptions> opts)
+{
+    private readonly VeiculoOptions _o = opts.Value;
+
+    public Task<PaginaResultado<Veiculo>> ListarAsync(VeiculoFiltro f, int pagina, int tamanho, CancellationToken ct = default)
+        => repo.ListarAsync(f, pagina, tamanho, ct);
+
+    public Task<Veiculo?> ObterAsync(int id, CancellationToken ct = default) => repo.ObterAsync(id, ct);
+
+    public Task<Dictionary<EstadoVeiculo, int>> ContagensAsync(CancellationToken ct = default) => repo.ContarPorEstadoAsync(ct);
+
+    public Task<IReadOnlyList<Veiculo>> PesquisarMatriculaAsync(string texto, CancellationToken ct = default)
+        => repo.PesquisarMatriculaAsync(texto, 50, ct);
+
+    public async Task<Resultado> CriarAsync(VeiculoInput i, OrigemImportacao origem, CancellationToken ct = default)
+    {
+        var v = new Veiculo { Origem = origem, CriadoEm = DateTime.Now, CriadoPor = user.Nome };
+        var r = await AplicarAsync(v, i, ct);
+        if (!r.Ok) return r;
+        await repo.AdicionarAsync(v, ct);
+        await audit.RegistarAsync("VeiculoCriado", v.Id, $"Origem: {origem}; VIN {v.Vin}; matrícula {v.Matricula}", ct: ct);
+        r.Id = v.Id;
+        return r;
+    }
+
+    public async Task<Resultado> AtualizarAsync(int id, VeiculoInput i, CancellationToken ct = default)
+    {
+        var r = new Resultado();
+        var v = await repo.ObterAsync(id, ct);
+        if (v is null) { r.Erro("", "Veículo não encontrado."); return r; }
+        if (v.Estado == EstadoVeiculo.Importado) { r.Erro("", "Um veículo já importado para a faturação não pode ser editado."); return r; }
+
+        var antes = Snapshot(v);
+        r = await AplicarAsync(v, i, ct);
+        if (!r.Ok) return r;
+
+        v.AlteradoEm = DateTime.Now; v.AlteradoPor = user.Nome;
+        v.Estado = EstadoVeiculo.PorValidar;          // editado depois de validado → volta a por validar
+        v.Selecionado = false; v.MensagemErro = null;
+        await repo.GuardarAsync(ct);
+
+        // histórico: valor anterior → novo, campo a campo
+        var depois = Snapshot(v);
+        var difs = depois.Where(p => antes[p.Key] != p.Value).Select(p => $"{p.Key}: '{antes[p.Key]}' → '{p.Value}'");
+        await audit.RegistarAsync("VeiculoEditado", v.Id, string.Join("; ", difs), ct: ct);
+        r.Id = v.Id;
+        return r;
+    }
+
+    public async Task<Resultado> ApagarAsync(int id, CancellationToken ct = default)
+    {
+        var r = new Resultado();
+        var v = await repo.ObterAsync(id, ct);
+        if (v is null) { r.Erro("", "Veículo não encontrado."); return r; }
+        if (v.Estado == EstadoVeiculo.Importado) { r.Erro("", "Um veículo já importado para a faturação não pode ser apagado."); return r; }
+        await repo.ApagarAsync(v, ct);
+        await audit.RegistarAsync("VeiculoApagado", null, $"ID {id}; VIN {v.Vin}; matrícula {v.Matricula}", ct: ct);
+        return r;
+    }
+
+    /// <summary>Valida o input e copia-o para a entidade, aplicando as regras do VIN, da matrícula e da marca/modelo.</summary>
+    private async Task<Resultado> AplicarAsync(Veiculo v, VeiculoInput i, CancellationToken ct)
+    {
+        var r = new Resultado();
+
+        // VIN: 17 alfanuméricos, único (nesta aplicação)
+        var vin = Vin.Normalizar(i.Vin);
+        if (!Vin.EhValido(vin)) r.Erro(nameof(i.Vin), "O VIN deve ter exatamente 17 caracteres alfanuméricos, sem espaços nem símbolos.");
+        else
+        {
+            var outro = await repo.ObterPorVinAsync(vin, ct);
+            if (outro is not null && outro.Id != v.Id) r.Erro(nameof(i.Vin), "Já existe um veículo com este VIN nesta aplicação.");
+        }
+
+        // Marca e modelo existem na Emp_WEB
+        string? descMarca = null, descModelo = null;
+        if (string.IsNullOrWhiteSpace(i.CodMarca)) r.Erro(nameof(i.CodMarca), "A marca é obrigatória.");
+        else
+        {
+            descMarca = (await emp.ListarMarcasAsync(ct)).FirstOrDefault(m => m.Codigo == i.CodMarca)?.Descricao;
+            if (descMarca is null) r.Erro(nameof(i.CodMarca), "A marca não existe na base de dados de faturação.");
+        }
+        if (string.IsNullOrWhiteSpace(i.CodModelo)) r.Erro(nameof(i.CodModelo), "O modelo é obrigatório.");
+        else if (descMarca is not null)
+        {
+            descModelo = (await emp.ListarModelosAsync(i.CodMarca!, ct)).FirstOrDefault(m => m.Codigo == i.CodModelo)?.Descricao;
+            if (descModelo is null) r.Erro(nameof(i.CodModelo), "O modelo não existe para a marca escolhida.");
+        }
+
+        if (i.Km < 0) r.Erro(nameof(i.Km), "Os quilómetros não podem ser negativos.");
+        if (string.IsNullOrWhiteSpace(i.TipoImport) || !_o.TiposImport.Contains(i.TipoImport))
+            r.Erro(nameof(i.TipoImport), "Escolha um tipo de importação válido.");
+        if ((i.Observacoes?.Length ?? 0) > _o.ObservacoesMaxLength)
+            r.Erro(nameof(i.Observacoes), $"As observações têm no máximo {_o.ObservacoesMaxLength} caracteres.");
+
+        // Matrícula: >6 caracteres → últimos 6 do VIN; conflito de chave assinalado ao operador
+        string? matFinal = null, matAnterior = null;
+        if (string.IsNullOrWhiteSpace(i.Matricula)) r.Erro(nameof(i.Matricula), "A matrícula é obrigatória.");
+        else if (Vin.EhValido(vin))
+        {
+            (matFinal, matAnterior) = Matricula.Resolver(i.Matricula, vin);
+            var outra = await repo.ObterPorMatriculaAsync(matFinal, ct);
+            if (outra is not null && outra.Id != v.Id)
+                r.Erro(nameof(i.Matricula), $"A matrícula resultante '{matFinal}' já pertence à viatura com VIN {outra.Vin}. Introduza uma matrícula diferente.");
+        }
+
+        if (!r.Ok) return r;
+        v.Vin = vin; v.CodMarca = i.CodMarca; v.DescMarca = descMarca; v.CodModelo = i.CodModelo; v.DescModelo = descModelo;
+        v.Km = i.Km; v.TipoImport = i.TipoImport; v.Matricula = matFinal!; v.MatriculaAnterior = matAnterior;
+        v.Observacoes = string.IsNullOrWhiteSpace(i.Observacoes) ? null : i.Observacoes.Trim();
+        return r;
+    }
+
+    private static Dictionary<string, string> Snapshot(Veiculo v) => new()
+    {
+        ["VIN"] = v.Vin, ["Marca"] = v.DescMarca ?? "", ["Modelo"] = v.DescModelo ?? "", ["Km"] = v.Km.ToString(),
+        ["Tipo"] = v.TipoImport ?? "", ["Matrícula"] = v.Matricula, ["Observações"] = v.Observacoes ?? "",
+    };
+}

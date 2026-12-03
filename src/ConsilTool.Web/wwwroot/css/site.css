@@ -1,0 +1,25 @@
+/* Layout da ConsilTool; as cores vêm de theme.css. */
+body { background: var(--cor-fundo); color: var(--cor-texto); }
+.ct-header { background: var(--cor-cabecalho); padding: .6rem 1.25rem; display: flex; align-items: center; gap: 1.5rem; }
+.ct-titulo { font-family: "Vipnagorgialla", sans-serif; font-weight: bold; font-style: italic; font-size: 2rem; color: var(--cor-titulo); text-decoration: none; }
+.ct-titulo:hover { color: var(--cor-titulo); }
+.ct-menu { background: var(--cor-menu-fundo); padding: 0 1.25rem .5rem; display: flex; gap: 1.25rem; align-items: center; }
+.ct-menu a { color: var(--cor-menu-texto); text-decoration: none; font-weight: 600; }
+.ct-menu a:hover, .ct-menu a.ativo { text-decoration: underline; }
+.ct-pesquisa { margin-left: auto; display: flex; gap: .4rem; }
+.ct-pesquisa input { width: 14rem; }
+.ct-user { color: var(--cor-menu-texto); font-size: .9rem; }
+.ct-user button { color: var(--cor-menu-texto); }
+.ct-cartao { background: var(--cor-cartao); border: 1px solid var(--cor-borda); border-radius: .4rem; padding: 1rem; }
+.ct-total { font-size: 2rem; font-weight: 700; }
+.badge-estado-PorValidar { background: var(--cor-estado-porvalidar); }
+.badge-estado-Validado { background: var(--cor-estado-validado); }
+.badge-estado-ComErro { background: var(--cor-estado-erro); }
+.badge-estado-Rejeitado { background: var(--cor-estado-rejeitado); }
+.badge-estado-Importado { background: var(--cor-estado-importado); }
+.btn-ct { background: var(--cor-destaque); border-color: var(--cor-destaque); color: #fff; }
+.btn-ct:hover { filter: brightness(.9); color: #fff; }
+.vin-input { text-transform: uppercase; font-family: Consolas, monospace; }
+.table-ct { background: var(--cor-cartao); }
+.tl { border-left: 3px solid var(--cor-destaque); margin-left: .5rem; padding-left: 1rem; }
+.tl-item { margin-bottom: 1rem; }

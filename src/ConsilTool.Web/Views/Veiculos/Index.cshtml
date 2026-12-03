@@ -1,0 +1,49 @@
+@model VeiculoListaVm
+@{ ViewData["Title"] = "Veículos"; var p = Model.Pagina; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Veículos <small class="text-muted">(@p.Total)</small></h1>
+  <a class="btn btn-ct" asp-action="Criar">Novo veículo</a>
+</div>
+<form method="get" class="ct-cartao mb-3 row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label">Pesquisa</label><input name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="VIN, matrícula, marca, modelo" /></div>
+  <div class="col-md-2"><label class="form-label">Estado</label>
+    <select name="estado" class="form-select form-select-sm"><option value="">Todos</option>
+    @foreach (var e in Enum.GetValues<EstadoVeiculo>()) { <option value="@e" selected="@(Model.Estado == e)">@e</option> }</select></div>
+  <div class="col-md-2"><label class="form-label">Origem</label>
+    <select name="origem" class="form-select form-select-sm"><option value="">Todas</option>
+    @foreach (var o in Enum.GetValues<OrigemImportacao>()) { <option value="@o" selected="@(Model.Origem == o)">@o</option> }</select></div>
+  <div class="col-md-2"><label class="form-label">Faturação</label>
+    <select name="importado" class="form-select form-select-sm"><option value="">Todos</option>
+    <option value="true" selected="@(Model.Importado == true)">Já enviados</option><option value="false" selected="@(Model.Importado == false)">Por enviar</option></select></div>
+  <div class="col-md-3"><button class="btn btn-sm btn-ct">Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Limpar</a></div>
+</form>
+<div class="table-responsive"><table class="table table-sm table-striped table-ct align-middle">
+  <thead><tr><th>VIN</th><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Km</th><th>Tipo</th><th>Estado</th><th>Origem</th><th>Inserido</th><th>Na faturação</th><th>Observações</th><th></th></tr></thead>
+  <tbody>
+  @foreach (var v in p.Itens)
+  {
+    <tr>
+      <td class="vin-input">@v.Vin</td><td>@v.Matricula</td><td>@v.DescMarca</td><td>@v.DescModelo</td><td>@v.Km</td><td>@v.TipoImport</td>
+      <td><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger">@v.MensagemErro</div> }</td>
+      <td>@v.Origem</td><td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td><td>@v.Observacoes</td>
+      <td class="text-nowrap">
+        <a class="btn btn-sm btn-outline-secondary" asp-action="Historico" asp-route-id="@v.Id">Histórico</a>
+        @if (v.Estado != EstadoVeiculo.Importado)
+        {
+          <a class="btn btn-sm btn-outline-dark" asp-action="Editar" asp-route-id="@v.Id">Editar</a>
+          <form asp-action="Apagar" asp-route-id="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Apagar o veículo @v.Vin?');"><button class="btn btn-sm btn-outline-danger">Apagar</button></form>
+        }
+      </td>
+    </tr>
+  }
+  @if (!p.Itens.Any()) { <tr><td colspan="12" class="text-center text-muted">Sem veículos.</td></tr> }
+  </tbody></table></div>
+@if (p.TotalPaginas > 1)
+{
+  <nav><ul class="pagination pagination-sm">
+    @for (var i = 1; i <= p.TotalPaginas; i++)
+    {
+      <li class="page-item @(i == p.Pagina ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-pagina="@i" asp-route-texto="@Model.Texto" asp-route-estado="@Model.Estado" asp-route-origem="@Model.Origem" asp-route-importado="@Model.Importado">@i</a></li>
+    }
+  </ul></nav>
+}

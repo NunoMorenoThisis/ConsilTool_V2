@@ -1,0 +1,48 @@
+@model VeiculoFormVm
+@{ ViewData["Title"] = Model.Id is null ? "Novo veículo" : "Editar veículo"; }
+<div class="ct-cartao" style="max-width:48rem">
+  <h1 class="h4 mb-3">@ViewData["Title"]</h1>
+  <form method="post" asp-action="@(Model.Id is null ? "Criar" : "Editar")" asp-route-id="@Model.Id">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label asp-for="Vin" class="form-label"></label><input asp-for="Vin" class="form-control vin-input" maxlength="17" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" /><span asp-validation-for="Vin" class="text-danger"></span></div>
+      <div class="col-md-6"><label asp-for="Matricula" class="form-label"></label><input asp-for="Matricula" class="form-control" />
+        <span asp-validation-for="Matricula" class="text-danger"></span>
+        <div class="form-text">Com mais de 6 caracteres (sem hífenes/espaços) é substituída pelos últimos 6 do VIN.@if (!string.IsNullOrEmpty(Model.MatriculaAnterior)) { <text> Matrícula original: <b>@Model.MatriculaAnterior</b>.</text> }</div></div>
+      <div class="col-md-6"><label asp-for="CodMarca" class="form-label"></label>
+        <input type="search" id="filtroMarca" class="form-control form-control-sm mb-1" placeholder="Filtrar marcas…" />
+        <select asp-for="CodMarca" class="form-select" id="marca" size="1"><option value="">— escolha —</option>
+          @foreach (var m in Model.Marcas) { <option value="@m.Codigo" selected="@(m.Codigo == Model.CodMarca)">@m.Descricao</option> }</select>
+        <span asp-validation-for="CodMarca" class="text-danger"></span></div>
+      <div class="col-md-6"><label asp-for="CodModelo" class="form-label"></label>
+        <input type="search" id="filtroModelo" class="form-control form-control-sm mb-1" placeholder="Filtrar modelos…" />
+        <select asp-for="CodModelo" class="form-select" id="modelo"><option value="">— escolha a marca —</option>
+          @foreach (var m in Model.Modelos) { <option value="@m.Codigo" selected="@(m.Codigo == Model.CodModelo)">@m.Descricao</option> }</select>
+        <span asp-validation-for="CodModelo" class="text-danger"></span></div>
+      <div class="col-md-3"><label asp-for="Km" class="form-label"></label><input asp-for="Km" class="form-control" type="number" min="0" /><span asp-validation-for="Km" class="text-danger"></span></div>
+      <div class="col-md-3"><label asp-for="TipoImport" class="form-label"></label>
+        <select asp-for="TipoImport" class="form-select"><option value="">— escolha —</option>
+          @foreach (var t in Model.Tipos) { <option value="@t" selected="@(t == Model.TipoImport)">@t</option> }</select>
+        <span asp-validation-for="TipoImport" class="text-danger"></span></div>
+      <div class="col-12"><label asp-for="Observacoes" class="form-label"></label><textarea asp-for="Observacoes" class="form-control" rows="2" maxlength="@Model.ObservacoesMax"></textarea><span asp-validation-for="Observacoes" class="text-danger"></span></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-ct" type="submit">Guardar</button> <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a></div>
+  </form>
+</div>
+@section Scripts {
+  <partial name="_ValidationScriptsPartial" />
+  <script>
+    // Filtra as opções de um select pelo texto escrito
+    function filtrar(inp, sel) { inp.addEventListener('input', () => { const t = inp.value.toLowerCase();
+      [...sel.options].forEach((o, i) => o.hidden = i > 0 && !o.text.toLowerCase().includes(t)); }); }
+    const marca = document.getElementById('marca'), modelo = document.getElementById('modelo');
+    filtrar(document.getElementById('filtroMarca'), marca); filtrar(document.getElementById('filtroModelo'), modelo);
+    // Cascata: a marca limita os modelos
+    marca.addEventListener('change', async () => {
+      modelo.innerHTML = '<option value="">— escolha —</option>';
+      if (!marca.value) return;
+      const r = await fetch('@Url.Action("Modelos", "Veiculos")?marca=' + encodeURIComponent(marca.value));
+      (await r.json()).forEach(m => modelo.add(new Option(m.descricao, m.codigo)));
+    });
+  </script>
+}

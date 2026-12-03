@@ -1,0 +1,15 @@
+@model IEnumerable<ConsilTool.Domain.Entities.Veiculo>
+@{ ViewData["Title"] = "Pesquisa"; }
+<div class="ct-cartao">
+  <h1 class="h4">Pesquisa por matrícula: <em>@ViewBag.Q</em></h1>
+  @if (!Model.Any()) { <p class="text-muted">Nenhuma viatura encontrada.</p> }
+  else
+  {
+    <table class="table table-sm"><thead><tr><th>Matrícula</th><th>VIN</th><th>Marca</th><th>Modelo</th><th>Estado</th><th></th></tr></thead><tbody>
+    @foreach (var v in Model)
+    {
+      <tr><td>@v.Matricula</td><td class="vin-input">@v.Vin</td><td>@v.DescMarca</td><td>@v.DescModelo</td><td><span class="badge badge-estado-@v.Estado">@v.Estado</span></td>
+      <td><a asp-controller="Veiculos" asp-action="@(v.Estado == EstadoVeiculo.Importado ? "Historico" : "Editar")" asp-route-id="@v.Id">Abrir</a></td></tr>
+    }</tbody></table>
+  }
+</div>
