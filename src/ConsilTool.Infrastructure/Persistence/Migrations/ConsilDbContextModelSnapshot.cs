@@ -177,6 +177,10 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("ChaveFaturacaoExistente")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<string>("CodMarca")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -248,6 +252,9 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                     b.Property<string>("ModeloTexto")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("NovoProcessoConfirmado")
+                        .HasColumnType("bit");
 
                     b.Property<string>("NumeroProcesso")
                         .HasMaxLength(20)

@@ -37,15 +37,19 @@ public class EmpWebReader(IConfiguration cfg) : IEmpWebReader
     }
 
     // Os chassis da faturação têm formatos variados (com espaços…): compara-se sem espaços e em maiúsculas
-    public async Task<HashSet<string>> VinsExistentesAsync(IEnumerable<string> vins, CancellationToken ct = default)
+    public async Task<Dictionary<string, List<string>>> ChavesPorVinAsync(IEnumerable<string> vins, CancellationToken ct = default)
     {
         var chaves = vins.Select(ConsilTool.Domain.Rules.Vin.ChaveComparacao).Where(v => v != "").Distinct().ToList();
-        var r = new HashSet<string>();
+        var r = new Dictionary<string, List<string>>();
         await using var c = Abrir();
         foreach (var chunk in chaves.Chunk(500))     // em blocos, para não exceder o limite de parâmetros
-            r.UnionWith(await c.QueryAsync<string>(new CommandDefinition(
-                "SELECT DISTINCT UPPER(REPLACE(strNumChassis, ' ', '')) FROM dbo.Tbl_Aut_Viaturas WHERE UPPER(REPLACE(strNumChassis, ' ', '')) IN @v",
-                new { v = chunk }, cancellationToken: ct)));
+            foreach (var x in await c.QueryAsync<(string Vin, string Chave)>(new CommandDefinition(
+                @"SELECT UPPER(REPLACE(strNumChassis, ' ', '')) AS Vin, strChave AS Chave FROM dbo.Tbl_Aut_Viaturas
+                  WHERE UPPER(REPLACE(strNumChassis, ' ', '')) IN @v", new { v = chunk }, cancellationToken: ct)))
+            {
+                if (!r.TryGetValue(x.Vin, out var l)) r[x.Vin] = l = [];
+                if (!l.Contains(x.Chave)) l.Add(x.Chave);
+            }
         return r;
     }
 

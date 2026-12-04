@@ -48,6 +48,10 @@ public class Veiculo
     public string? ImportadoPor { get; set; }
     public string? NumeroProcesso { get; set; }           // strNumero do processo criado na faturação
 
+    // --- Viatura que já existe na faturação (mesmo VIN): não se insere a viatura, só se pode abrir um processo novo ---
+    public string? ChaveFaturacaoExistente { get; set; }  // strChave da viatura existente em Tbl_Aut_Viaturas (null = não existe)
+    public bool NovoProcessoConfirmado { get; set; }      // o utilizador confirmou "abrir novo processo" para esta viatura
+
     /// <summary>Estado da comparação com a Emp_WEB: não existe, existe parcialmente (só a marca) ou existe.</summary>
     public ComparacaoMarcaModelo Comparacao =>
         string.IsNullOrEmpty(CodMarca) ? ComparacaoMarcaModelo.NaoExiste

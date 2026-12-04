@@ -51,6 +51,15 @@ public class ValidacaoController(VeiculoService veiculos, ValidacaoService valid
         return Json(new { ok = true });
     }
 
+    // Botão "Abrir novo processo" numa viatura que já existe na faturação
+    public record IdPedido(int Id);
+    [HttpPost]
+    public async Task<IActionResult> ConfirmarNovoProcesso([FromBody] IdPedido p)
+    {
+        var r = await validacao.ConfirmarNovoProcessoAsync(p.Id);
+        return Json(new { ok = r.Ok, erro = string.Join(" ", r.Erros.Values) });
+    }
+
     public record IdsPedido(int[] Ids, bool Selecionar = true);
 
     // Checkbox "para importar" (linha ou cabeçalho = todos os visíveis)

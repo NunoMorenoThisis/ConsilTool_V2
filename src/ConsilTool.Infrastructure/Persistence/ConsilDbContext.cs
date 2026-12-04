@@ -35,6 +35,7 @@ public class ConsilDbContext(DbContextOptions<ConsilDbContext> options)
             e.Property(x => x.CamposIncertos).HasMaxLength(100);
             e.Property(x => x.Lote).HasMaxLength(40);
             e.Property(x => x.NumeroProcesso).HasMaxLength(20);
+            e.Property(x => x.ChaveFaturacaoExistente).HasMaxLength(60);
             e.Property(x => x.FicheiroOrigem).HasMaxLength(260);
             e.Property(x => x.CriadoPor).HasMaxLength(256);
             e.Property(x => x.AlteradoPor).HasMaxLength(256);

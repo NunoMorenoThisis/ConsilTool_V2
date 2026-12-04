@@ -52,7 +52,12 @@
         <div class="small cmp-@v.Comparacao">@(v.Comparacao == ComparacaoMarcaModelo.Existe ? "existe" : v.Comparacao == ComparacaoMarcaModelo.Parcial ? "existe parcialmente" : "não existe")</div></td>
       <td class="@Inc(v, "km")">@if (editavel) { <input class="form-control form-control-sm cell-edit" style="min-width:5rem" data-campo="km" value="@v.Km" /> } else { @v.Km }</td>
       <td>@if (editavel) { <select class="form-select form-select-sm cell-edit" data-campo="tipo"><option value="">—</option>@foreach (var t in Model.Tipos) { <option value="@t" selected="@(string.Equals(t, v.TipoImport?.Trim(), StringComparison.OrdinalIgnoreCase))">@t</option> }</select> } else { @v.TipoImport }</td>
-      <td class="estado"><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger msg">@v.MensagemErro</div> }</td>
+      <td class="estado"><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger msg">@v.MensagemErro</div> }
+        @if (!string.IsNullOrEmpty(v.ChaveFaturacaoExistente) && v.Estado != EstadoVeiculo.Importado)
+        {
+          if (v.NovoProcessoConfirmado) { <div class="small"><span class="badge bg-info text-dark">Novo processo na viatura existente @v.ChaveFaturacaoExistente</span></div> }
+          else if (v.PorImportar) { <div class="mt-1 small">Viatura já existente na faturação (@v.ChaveFaturacaoExistente). Quer abrir um processo novo? <button type="button" class="btn btn-sm btn-warning novoproc">Abrir novo processo</button></div> }
+        }</td>
       <td>@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="obs" value="@v.Observacoes" /> } else { @v.Observacoes }</td>
       <td>@v.Origem@if (!string.IsNullOrEmpty(v.FicheiroOrigem)) { <div class="small text-muted">@v.FicheiroOrigem@(v.LinhaOrigem is null ? "" : $" · l.{v.LinhaOrigem}")</div> }</td>
       <td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
@@ -113,6 +118,13 @@
   btnVal.addEventListener('click', async () => {
     btnVal.disabled = true; await post(base + '/ValidarSelecionados', { ids: marcadosVal().map(c => +c.closest('tr').dataset.id) }); location.reload();
   });
+
+  // Viatura já existente na faturação: confirmar que se abre só um processo novo (não se insere a viatura)
+  document.querySelectorAll('.novoproc').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('A viatura já existe na faturação. Vai ser aberto apenas um processo novo (a viatura não é inserida de novo). Confirma?')) return;
+    const r = await post(base + '/ConfirmarNovoProcesso', { id: +b.closest('tr').dataset.id });
+    if (!r.ok) { alert(r.erro); return; } location.reload();
+  }));
 
   // Rejeitar / Repor
   document.querySelectorAll('.acao').forEach(b => b.addEventListener('click', async () => {

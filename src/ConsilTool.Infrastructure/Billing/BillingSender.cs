@@ -42,12 +42,22 @@ public class BillingSender(IConfiguration cfg, IOptions<BillingOptions> opts, IL
 
             // A aplicação verifica sempre a duplicação antes de inserir (o índice do chassis não é único)
             var vin = ConsilTool.Domain.Rules.Vin.ChaveComparacao(v.Vin);
-            if (await conn.ExecuteScalarAsync<int>(new CommandDefinition(
-                $"SELECT COUNT(1) FROM {sch}.{tVia} WHERE UPPER(REPLACE(strNumChassis, ' ', '')) = @vin", new { vin }, tx, cancellationToken: ct)) > 0)
-                return await Falhar(tx, "Já existe na base de dados de faturação (VIN).");
-            if (await conn.ExecuteScalarAsync<int>(new CommandDefinition(
-                $"SELECT COUNT(1) FROM {sch}.{tVia} WHERE strChave = @m", new { m = v.Matricula }, tx, cancellationToken: ct)) > 0)
-                return await Falhar(tx, $"A matrícula '{v.Matricula}' já existe na faturação.");
+            var existentes = (await conn.QueryAsync<string>(new CommandDefinition(
+                $"SELECT strChave FROM {sch}.{tVia} WHERE UPPER(REPLACE(strNumChassis, ' ', '')) = @vin", new { vin }, tx, cancellationToken: ct))).Distinct().ToList();
+            var soProcesso = v.ChaveExistente is not null;             // viatura já existente: só se abre um processo novo
+            if (soProcesso)
+            {
+                // A viatura confirmada tem de continuar a ser a única com este VIN (pode ter mudado desde a validação)
+                if (existentes.Count != 1 || !string.Equals(existentes[0], v.ChaveExistente, StringComparison.OrdinalIgnoreCase))
+                    return await Falhar(tx, "A viatura existente na faturação mudou desde a validação. Volte a validar o veículo.");
+            }
+            else
+            {
+                if (existentes.Count > 0) return await Falhar(tx, "Já existe na base de dados de faturação (VIN).");
+                if (await conn.ExecuteScalarAsync<int>(new CommandDefinition(
+                    $"SELECT COUNT(1) FROM {sch}.{tVia} WHERE strChave = @m", new { m = v.Matricula }, tx, cancellationToken: ct)) > 0)
+                    return await Falhar(tx, $"A matrícula '{v.Matricula}' já existe na faturação.");
+            }
 
             // Numerador: linha bloqueada até ao fim da transação (sem números repetidos nem falhas). Nunca se cria a linha.
             var chaveNum = new { ex = exercicio, tp = _o.TipoNumerador, sec = _o.Seccao, tipo = v.TipoImport };
@@ -68,11 +78,15 @@ public class BillingSender(IConfiguration cfg, IOptions<BillingOptions> opts, IL
             {
                 ["Matricula"] = v.Matricula, ["MatriculaAnterior"] = v.MatriculaAnterior, ["Vin"] = v.Vin, ["CodMarca"] = v.CodMarca, ["CodModelo"] = v.CodModelo,
                 ["Km"] = v.Km.ToString(), ["TipoImport"] = v.TipoImport, ["Utilizador"] = utilizador, ["Agora"] = agora, ["Exercicio"] = exercicio,
-                ["Seccao"] = _o.Seccao, ["AplicacaoOrigem"] = _o.AplicacaoOrigem, ["IntNumero"] = numero, ["StrNumero"] = strNumero, ["Chave"] = v.Matricula,
+                ["Seccao"] = _o.Seccao, ["AplicacaoOrigem"] = _o.AplicacaoOrigem, ["IntNumero"] = numero, ["StrNumero"] = strNumero, ["Chave"] = v.ChaveExistente ?? v.Matricula,   // o processo liga-se à viatura existente quando for o caso
+               
                 ["CodEstadoInicial"] = tipo.Value.Estado, ["Iva2Mao"] = tipo.Value.Iva,
             };
-            var (sqlV, pV) = BillingSql.MontarInsert(s, _o.TabelaViaturas, _o.CamposViatura, fontes);
-            await conn.ExecuteAsync(new CommandDefinition(sqlV, pV, tx, cancellationToken: ct));   // trigger A_Viaturas_Validacoes
+            if (!soProcesso)    // viatura existente: NUNCA se insere em Tbl_Aut_Viaturas
+            {
+                var (sqlV, pV) = BillingSql.MontarInsert(s, _o.TabelaViaturas, _o.CamposViatura, fontes);
+                await conn.ExecuteAsync(new CommandDefinition(sqlV, pV, tx, cancellationToken: ct));   // trigger A_Viaturas_Validacoes
+            }
             var (sqlP, pP) = BillingSql.MontarInsert(s, _o.TabelaProcessos, _o.CamposProcesso, fontes);
             await conn.ExecuteAsync(new CommandDefinition(sqlP, pP, tx, cancellationToken: ct));   // trigger A_ProcSTD_Validacoes
 

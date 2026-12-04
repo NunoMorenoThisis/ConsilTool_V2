@@ -15,6 +15,7 @@ Aplicação web interna (.NET 10, SQL Server, IIS) para importar veículos para 
 ## Base de dados Emp_WEB (programa de faturação)
 - Só ler as tabelas indicadas na especificação. Só escrever em `Tbl_Aut_Viaturas`, `Mov_Std_Processos` e `Tbl_Numeradores`.
 - Nunca criar, alterar ou apagar objetos (tabelas, vistas, triggers, índices) na Emp_WEB.
+- Viatura cujo VIN já existe em `Tbl_Aut_Viaturas`: nunca se insere a viatura. A validação avisa e o utilizador pode confirmar (botão por linha) "abrir novo processo": o envio só insere em `Mov_Std_Processos` (com a `strChave` da viatura existente e um numerador novo). Se o VIN existir em várias viaturas, ou a matrícula pertencer a outra viatura, continua a ser erro.
 - Uma transação por viatura. Nunca criar linhas em `Tbl_Numeradores`: se faltar o numerador, a viatura fica com erro.
 - Desenvolver e testar sempre contra uma cópia da Emp_WEB, nunca contra produção.
 - A staging, os utilizadores, os perfis, as equivalências de modelos e a auditoria ficam na base de dados própria da ConsilTool.

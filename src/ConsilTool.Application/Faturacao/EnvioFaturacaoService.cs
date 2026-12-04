@@ -31,7 +31,7 @@ public class EnvioFaturacaoService(IVeiculoRepository repo, IBillingSender sende
             try
             {
                 var agora = DateTime.Now;     // a data do processo é a da importação (o trigger valida a ordem das datas)
-                r = await sender.EnviarAsync(new VeiculoParaEnvio(v.Matricula, v.MatriculaAnterior, v.Vin, v.CodMarca, v.CodModelo, v.Km, v.TipoImport), user.Nome, agora, ct);
+                r = await sender.EnviarAsync(new VeiculoParaEnvio(v.Matricula, v.MatriculaAnterior, v.Vin, v.CodMarca, v.CodModelo, v.Km, v.TipoImport, v.NovoProcessoConfirmado ? v.ChaveFaturacaoExistente : null), user.Nome, agora, ct);
             }
             catch (Exception ex)
             {
@@ -60,7 +60,7 @@ public class EnvioFaturacaoService(IVeiculoRepository repo, IBillingSender sende
                 falhas.Add(Falha(execId, v, $"Gravada na faturação (processo {r.NumeroProcesso}) mas falhou o registo local. Não importar de novo; contacte o administrador."));
                 continue;
             }
-            await audit.RegistarAsync("ImportadoFaturacao", v.Id, $"Processo {v.NumeroProcesso}", ct: ct);
+            await audit.RegistarAsync("ImportadoFaturacao", v.Id, v.NovoProcessoConfirmado ? $"Processo {v.NumeroProcesso} (novo processo sobre a viatura existente {v.ChaveFaturacaoExistente})" : $"Processo {v.NumeroProcesso}", ct: ct);
             ok++;
         }
 

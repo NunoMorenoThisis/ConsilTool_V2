@@ -12,8 +12,8 @@ public interface IEmpWebReader
     Task<IReadOnlyList<ItemCodigo>> ListarModelosAsync(string codMarca, CancellationToken ct = default);
     /// <summary>Tipos de processo (Tbl_Aut_TiposProcessos) com o estado inicial e o IVA de 2.ª mão.</summary>
     Task<IReadOnlyList<TipoProcesso>> ListarTiposProcessoAsync(CancellationToken ct = default);
-    /// <summary>Dos VINs dados, devolve os que já existem em Tbl_Aut_Viaturas (comparação ignora espaços e maiúsculas).</summary>
-    Task<HashSet<string>> VinsExistentesAsync(IEnumerable<string> vins, CancellationToken ct = default);
+    /// <summary>Dos VINs dados, devolve os que já existem em Tbl_Aut_Viaturas com as chaves (strChave) das viaturas (comparação ignora espaços e maiúsculas).</summary>
+    Task<Dictionary<string, List<string>>> ChavesPorVinAsync(IEnumerable<string> vins, CancellationToken ct = default);
     /// <summary>Das chaves (matrículas) dadas, devolve as que já existem em Tbl_Aut_Viaturas.strChave.</summary>
     Task<HashSet<string>> ChavesExistentesAsync(IEnumerable<string> chaves, CancellationToken ct = default);
 }
@@ -102,7 +102,7 @@ public interface IExtractionService
     Task<ResultadoLeitura> ExtrairPdfAsync(byte[] pdf, string nomeFicheiro, CancellationToken ct = default);
 }
 
-public record VeiculoParaEnvio(string Matricula, string? MatriculaAnterior, string Vin, string CodMarca, string CodModelo, int Km, string TipoImport);
+public record VeiculoParaEnvio(string Matricula, string? MatriculaAnterior, string Vin, string CodMarca, string CodModelo, int Km, string TipoImport, string? ChaveExistente = null);
 public record ResultadoEnvio(bool Ok, string? Erro = null, string? NumeroProcesso = null, DateTime? DataInsercao = null);
 
 /// <summary>Envio de UMA viatura para a faturação (uma transação). Isolado para trocar o destino/mapeamento por configuração.</summary>

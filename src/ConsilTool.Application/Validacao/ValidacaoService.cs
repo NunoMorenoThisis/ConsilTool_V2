@@ -1,4 +1,5 @@
 using ConsilTool.Application.Abstractions;
+using ConsilTool.Application.Veiculos;
 using ConsilTool.Domain.Entities;
 using ConsilTool.Domain.Enums;
 using ConsilTool.Domain.Rules;
@@ -17,6 +18,21 @@ public class ValidacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquiv
     public async Task<ResumoValidacao> ValidarTodosAsync(CancellationToken ct = default)
         => await ValidarAsync(await repo.ListarPorImportarAsync(ct), ct);
 
+    public const string MsgViaturaExiste = "A viatura já existe na faturação";
+
+    /// <summary>O utilizador confirma abrir um processo novo para uma viatura que já existe na faturação (não se insere a viatura).</summary>
+    public async Task<Resultado> ConfirmarNovoProcessoAsync(int id, CancellationToken ct = default)
+    {
+        var r = new Resultado();
+        var v = (await repo.ObterVariosAsync([id], ct)).FirstOrDefault();
+        if (v is null || !v.PorImportar) { r.Erro("", "Veículo não encontrado ou já tratado."); return r; }
+        if (string.IsNullOrEmpty(v.ChaveFaturacaoExistente)) { r.Erro("", "Volte a validar: a viatura não consta como existente na faturação."); return r; }
+        v.NovoProcessoConfirmado = true;
+        await audit.RegistarAsync("NovoProcessoConfirmado", v.Id, $"Viatura existente na faturação (chave {v.ChaveFaturacaoExistente}): abrir só um processo novo", ct: ct);
+        await ValidarAsync([v], ct);                  // revalida: fica Validado se não houver mais erros
+        return r;
+    }
+
     // Valida só os veículos escolhidos no ecrã (ignora os já importados ou rejeitados)
     public async Task<ResumoValidacao> ValidarSelecionadosAsync(IEnumerable<int> ids, CancellationToken ct = default)
     {
@@ -32,7 +48,7 @@ public class ValidacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquiv
         // Dados de referência lidos uma só vez para todo o lote
         var marcas = await emp.ListarMarcasAsync(ct);
         var tipos = (await emp.ListarTiposProcessoAsync(ct)).Select(t => t.Abreviatura.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var vinsEmp = await emp.VinsExistentesAsync(vs.Select(v => v.Vin), ct);
+        var vinsEmp = await emp.ChavesPorVinAsync(vs.Select(v => v.Vin), ct);
         var chavesEmp = await emp.ChavesExistentesAsync(vs.Where(v => v.Matricula != "").Select(v => v.Matricula), ct);
         var equivalencias = (await equivs.ListarTodasAsync(ct)).ToLookup(e => (e.CodMarca, e.TextoOrigem));
         var porMatricula = (await repo.ListarPorMatriculasAsync(vs.Where(v => v.Matricula != "").Select(v => v.Matricula), ct))
@@ -48,7 +64,19 @@ public class ValidacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquiv
 
             // VIN
             if (!Vin.EhValido(v.Vin)) erros.Add("VIN inválido.");
-            else if (vinsEmp.Contains(Vin.ChaveComparacao(v.Vin))) erros.Add("Já existe na base de dados de faturação (VIN).");
+            // VIN já existente na faturação: não se insere a viatura; só se pode abrir um processo novo, depois de o utilizador confirmar
+            string? chaveExistente = null;
+            if (Vin.EhValido(v.Vin) && vinsEmp.TryGetValue(Vin.ChaveComparacao(v.Vin), out var chaves))
+            {
+                if (chaves.Count > 1) erros.Add($"O VIN existe em várias viaturas da faturação ({string.Join(", ", chaves)}): não é possível escolher a viatura.");
+                else
+                {
+                    chaveExistente = chaves[0];
+                    if (!v.NovoProcessoConfirmado) erros.Add($"{MsgViaturaExiste} (matrícula/chave {chaveExistente}). Pode abrir um processo novo.");
+                }
+            }
+            v.ChaveFaturacaoExistente = chaveExistente;
+            if (chaveExistente is null) v.NovoProcessoConfirmado = false;     // a confirmação só vale enquanto a viatura existir
 
             // Marca: tenta resolver pelo texto de origem (sem maiúsculas nem acentos)
             if (!string.IsNullOrEmpty(v.CodMarca) && marcas.All(m => m.Codigo != v.CodMarca)) { v.CodMarca = null; v.DescMarca = null; v.CodModelo = null; v.DescModelo = null; }
@@ -83,7 +111,9 @@ public class ValidacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquiv
             if (string.IsNullOrWhiteSpace(v.Matricula)) erros.Add("Matrícula em falta.");
             else
             {
-                if (chavesEmp.Contains(v.Matricula)) erros.Add($"A matrícula '{v.Matricula}' já existe na faturação.");
+                // Com novo processo confirmado a matrícula pertence à própria viatura existente; noutro caso é conflito
+                if (chavesEmp.Contains(v.Matricula) && !(chaveExistente is not null && string.Equals(chaveExistente, v.Matricula, StringComparison.OrdinalIgnoreCase)))
+                    erros.Add($"A matrícula '{v.Matricula}' já existe na faturação.");
                 var outra = porMatricula[v.Matricula.ToUpperInvariant()].FirstOrDefault(o => o.Id != v.Id);
                 if (outra is not null) erros.Add($"Conflito de matrícula '{v.Matricula}' com a viatura de VIN {outra.Vin}.");
             }

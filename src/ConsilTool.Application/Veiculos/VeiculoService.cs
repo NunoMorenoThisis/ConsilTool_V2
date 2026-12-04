@@ -113,6 +113,7 @@ public class VeiculoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditSe
                 var outro = await repo.ObterPorVinAsync(vin, ct);
                 if (outro is not null && outro.Id != v.Id) { r.Erro(campo, $"Já existe um veículo com este VIN (matrícula {outro.Matricula})."); return r; }
                 antes = v.Vin; v.Vin = vin; depois = vin;
+                v.NovoProcessoConfirmado = false; v.ChaveFaturacaoExistente = null;   // outro VIN: a confirmação anterior deixa de valer
                 if (v.MatriculaAnterior is not null) (v.Matricula, v.MatriculaAnterior) = Matricula.Resolver(v.MatriculaAnterior, vin);   // os 6 últimos do VIN mudam com ele
                 Certeza(v, "vin");
                 break;
