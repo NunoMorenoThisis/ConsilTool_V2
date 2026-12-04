@@ -26,6 +26,7 @@ public class PainelVm
     public int Rejeitados { get; set; }
     public bool VerVeiculos { get; set; }
     public bool VerFerramentas { get; set; }
+    public bool VerIA { get; set; }
     public int Utilizadores { get; set; }
     public List<ImportacaoErro> UltimosErros { get; set; } = [];
 }

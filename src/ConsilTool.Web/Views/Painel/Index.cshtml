@@ -8,6 +8,10 @@
     <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Veiculos" asp-action="Index" asp-route-estado="@EstadoVeiculo.Importado"><div class="ct-cartao"><div>Importados</div><div class="ct-total">@Model.Importados</div></div></a></div>
     <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Veiculos" asp-action="Index" asp-route-estado="@EstadoVeiculo.Rejeitado"><div class="ct-cartao"><div>Rejeitados</div><div class="ct-total">@Model.Rejeitados</div></div></a></div>
   }
+  @if (Model.VerIA)
+  {
+    <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="IA" asp-action="Index"><div class="ct-cartao"><div>Assistente de IA</div><div class="small text-muted mt-2">Pergunte sobre os veículos e as importações</div></div></a></div>
+  }
   @if (Model.VerFerramentas)
   {
     <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Utilizadores" asp-action="Index"><div class="ct-cartao"><div>Utilizadores</div><div class="ct-total">@Model.Utilizadores</div></div></a></div>

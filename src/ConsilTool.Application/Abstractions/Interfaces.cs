@@ -116,3 +116,15 @@ public interface IExcelWriter
 {
     Task EscreverAsync(Stream destino, string folha, IReadOnlyList<string> cabecalhos, IAsyncEnumerable<object?[]> linhas, CancellationToken ct = default);
 }
+
+/// <summary>Mensagem de uma conversa do chat (role = "user" ou "assistant").</summary>
+public record MensagemChat(string Role, string Conteudo);
+public record RespostaChat(string Texto, IReadOnlyList<string> Ferramentas);
+
+/// <summary>Chat de IA que responde a perguntas sobre os veículos. Só lê, através de ferramentas fixas; nunca executa SQL livre.</summary>
+public interface IChatService
+{
+    /// <summary>Ferramentas de consulta disponíveis (as que têm a ligação só de leitura configurada).</summary>
+    IReadOnlyList<string> FerramentasDisponiveis { get; }
+    Task<RespostaChat> PerguntarAsync(IReadOnlyList<MensagemChat> conversa, CancellationToken ct = default);
+}

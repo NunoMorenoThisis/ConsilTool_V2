@@ -1,0 +1,59 @@
+@model IReadOnlyList<string>
+@{ ViewData["Title"] = "Inteligência Artificial"; }
+@Html.AntiForgeryToken()
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h1 class="h4 mb-0">Inteligência Artificial</h1>
+  <button class="btn btn-sm btn-outline-secondary" id="nova" type="button">Nova conversa</button>
+</div>
+<p class="text-muted small">Faça perguntas em linguagem natural sobre os veículos, as importações e a faturação. A IA <b>só consulta</b> dados (ligações só de leitura) e nunca altera nada.</p>
+@if (!Model.Any())
+{
+  <div class="alert alert-warning">O chat ainda não tem ligações só de leitura configuradas (<code>ChatConsilTool</code> / <code>ChatEmpWeb</code>).</div>
+}
+else if (!Model.Any(f => f.Contains("faturacao") || f.Contains("numeradores") || f.Contains("marcas") || f.Contains("tipos")))
+{
+  <div class="alert alert-info py-2 small">A ligação à faturação (<code>ChatEmpWeb</code>) não está configurada: só se responde a perguntas sobre os dados da ConsilTool.</div>
+}
+
+<div class="ct-cartao">
+  <div id="conversa" class="mb-3" style="min-height:14rem; max-height:60vh; overflow:auto"></div>
+  <div class="mb-2" id="sugestoes">
+    @foreach (var s in new[] { "Quantos veículos estão por importar?", "Quais foram os últimos erros de importação?", "Quantos veículos foram importados este mês, por tipo?", "Qual é o último número usado de cada tipo de processo em 2026?" })
+    { <button type="button" class="btn btn-sm btn-outline-dark me-1 mb-1 sug">@s</button> }
+  </div>
+  <form id="form" class="d-flex gap-2">
+    <textarea id="pergunta" class="form-control" rows="2" maxlength="1000" placeholder="Escreva a sua pergunta…" @(Model.Any() ? "" : "disabled")></textarea>
+    <button class="btn btn-ct align-self-stretch" id="enviar" @(Model.Any() ? "" : "disabled")>Perguntar</button>
+  </form>
+</div>
+
+@section Scripts {
+<script>
+  const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+  const conv = document.getElementById('conversa'), ta = document.getElementById('pergunta'), btn = document.getElementById('enviar');
+  let historico = [];                                            // o servidor não guarda a conversa: o cliente reenvia-a
+  const add = (cls, texto, extra) => {
+    const d = document.createElement('div'); d.className = 'mb-2 p-2 rounded ' + cls; d.style.whiteSpace = 'pre-wrap';
+    d.textContent = texto;                                       // textContent: a resposta nunca é interpretada como HTML
+    if (extra) { const s = document.createElement('div'); s.className = 'small text-muted mt-1'; s.textContent = extra; d.appendChild(s); }
+    conv.appendChild(d); conv.scrollTop = conv.scrollHeight; return d;
+  };
+  async function perguntar(texto) {
+    if (!texto.trim()) return;
+    add('bg-light border', texto); historico.push({ role: 'user', conteudo: texto });
+    ta.value = ''; btn.disabled = true; document.getElementById('sugestoes').hidden = true;
+    const espera = add('text-muted', 'A consultar…');
+    try {
+      const r = await (await fetch('@Url.Action("Perguntar", "IA")', { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }, body: JSON.stringify({ mensagens: historico }) })).json();
+      espera.remove();
+      if (r.erro) { add('alert alert-danger py-2', r.erro); historico.pop(); }
+      else { add('bg-white border', r.resposta, r.ferramentas?.length ? 'Consultas: ' + r.ferramentas.join(', ') : null); historico.push({ role: 'assistant', conteudo: r.resposta }); }
+    } catch { espera.remove(); add('alert alert-danger py-2', 'Falha de comunicação com o servidor.'); historico.pop(); }
+    btn.disabled = false; ta.focus();
+  }
+  document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); perguntar(ta.value); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); perguntar(ta.value); } });
+  document.querySelectorAll('.sug').forEach(b => b.addEventListener('click', () => perguntar(b.textContent)));
+  document.getElementById('nova').addEventListener('click', () => { historico = []; conv.innerHTML = ''; document.getElementById('sugestoes').hidden = false; });
+</script>
+}

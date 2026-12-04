@@ -1,6 +1,7 @@
 using ConsilTool.Application.Abstractions;
 using ConsilTool.Application.Options;
 using ConsilTool.Infrastructure.Ai;
+using ConsilTool.Infrastructure.Ai.Chat;
 using ConsilTool.Infrastructure.Billing;
 using ConsilTool.Infrastructure.EmpWeb;
 using ConsilTool.Infrastructure.Files;
@@ -24,6 +25,14 @@ public static class DependencyInjection
         s.AddScoped<IEquivalenciaRepository, EquivalenciaRepository>();
         s.AddScoped<IImportacaoErroRepository, ImportacaoErroRepository>();
         s.AddScoped<IBillingSender, BillingSender>();
+        // Chat de IA: ferramentas fixas de leitura, ligações só de leitura (ChatConsilTool / ChatEmpWeb)
+        s.AddSingleton<ChatLigacoes>();
+        s.AddSingleton<ChatTool, PesquisarVeiculosTool>(); s.AddSingleton<ChatTool, ContarVeiculosTool>(); s.AddSingleton<ChatTool, ErrosImportacaoTool>();
+        s.AddSingleton<ChatTool, HistoricoVeiculoTool>(); s.AddSingleton<ChatTool, EquivalenciasTool>();
+        s.AddSingleton<ChatTool, ViaturasFaturacaoTool>(); s.AddSingleton<ChatTool, ProcessosFaturacaoTool>(); s.AddSingleton<ChatTool, NumeradoresFaturacaoTool>();
+        s.AddSingleton<ChatTool, MarcasModelosFaturacaoTool>(); s.AddSingleton<ChatTool, TiposProcessoFaturacaoTool>();
+        s.AddHttpClient<IChatService, ChatService>((sp, c) =>
+            c.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<AiOptions>>().Value.TimeoutSeconds));
         s.AddSingleton<IExcelReader, ExcelReader>();
         s.AddSingleton<IExcelWriter, XlsxWriter>();
         s.Configure<BillingOptions>(cfg.GetSection(BillingOptions.Secao));

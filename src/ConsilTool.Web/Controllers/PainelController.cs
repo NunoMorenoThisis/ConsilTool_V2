@@ -21,6 +21,7 @@ public class PainelController(VeiculoService veiculos, ConsilTool.Application.Ab
         {
             VerVeiculos = AppPermissions.Tem(Perfis, Opcao.Veiculos),
             VerFerramentas = AppPermissions.Tem(Perfis, Opcao.Ferramentas),
+            VerIA = AppPermissions.Tem(Perfis, Opcao.InteligenciaArtificial),
         };
         if (vm.VerVeiculos)
         {

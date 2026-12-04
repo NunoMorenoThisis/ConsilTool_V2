@@ -21,4 +21,9 @@
     <UserSecretsId>e75dba51-35a0-4d8a-963f-ebf3c44c5a7c</UserSecretsId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Contexto de esquema para o chat de IA (gerado por tools/gerar-esquema-ia.py) -->
+    <Content Include="..\..\ai-context\esquema-faturacao.txt" Link="ai-context\esquema-faturacao.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
