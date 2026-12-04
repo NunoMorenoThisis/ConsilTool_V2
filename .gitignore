@@ -481,3 +481,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 logs/
+
+# PDFs arquivados (RGPD): nunca versionar
+App_Data/

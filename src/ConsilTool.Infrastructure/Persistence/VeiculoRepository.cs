@@ -10,20 +10,78 @@ public class VeiculoRepository(ConsilDbContext db) : IVeiculoRepository
 {
     public async Task<PaginaResultado<Veiculo>> ListarAsync(VeiculoFiltro f, int pagina, int tamanho, CancellationToken ct = default)
     {
-        var q = db.Veiculos.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(f.Texto))
-        {
-            var t = f.Texto.Trim();
-            var tm = Matricula.Normalizar(t);
-            q = q.Where(v => v.Vin.Contains(t.ToUpper()) || v.Matricula.Replace("-", "").Replace(" ", "").Contains(tm)
-                          || (v.DescMarca != null && v.DescMarca.Contains(t)) || (v.DescModelo != null && v.DescModelo.Contains(t)));
-        }
+        var q = Filtrar(db.Veiculos.AsNoTracking(), f);
+        var total = await q.CountAsync(ct);
+        var itens = await q.OrderByDescending(v => v.Id).Skip((pagina - 1) * tamanho).Take(tamanho).ToListAsync(ct);
+        return new PaginaResultado<Veiculo>(itens, total, pagina, tamanho);
+    }
+
+    // Filtro comum à listagem e à exportação (a exportação leva exatamente o que está filtrado)
+    private static IQueryable<Veiculo> Filtrar(IQueryable<Veiculo> q, VeiculoFiltro f)
+    {
+        if (!string.IsNullOrWhiteSpace(f.Texto)) q = FiltrarTexto(q, f.Texto);
         if (f.Estado is { } e) q = q.Where(v => v.Estado == e);
         if (f.Origem is { } o) q = q.Where(v => v.Origem == o);
         if (f.Importado is { } imp) q = q.Where(v => (v.Estado == EstadoVeiculo.Importado) == imp);
+        return q;
+    }
 
+    private static IQueryable<Veiculo> FiltrarTexto(IQueryable<Veiculo> q, string texto)
+    {
+        var t = texto.Trim(); var tu = t.ToUpper(); var tm = Matricula.Normalizar(t);
+        return q.Where(v => v.Vin.Contains(tu) || v.Matricula.Replace("-", "").Replace(" ", "").Contains(tm)
+            || (v.DescMarca != null && v.DescMarca.Contains(t)) || (v.DescModelo != null && v.DescModelo.Contains(t))
+            || (v.MarcaTexto != null && v.MarcaTexto.Contains(t)) || (v.ModeloTexto != null && v.ModeloTexto.Contains(t)));
+    }
+
+    public IAsyncEnumerable<Veiculo> StreamAsync(VeiculoFiltro f) => Filtrar(db.Veiculos.AsNoTracking(), f).OrderBy(v => v.Id).AsAsyncEnumerable();
+
+    public async Task AdicionarVariosAsync(IEnumerable<Veiculo> vs, CancellationToken ct = default) { db.Veiculos.AddRange(vs); await db.SaveChangesAsync(ct); }
+
+    public Task<List<Veiculo>> ObterVariosAsync(IEnumerable<int> ids, CancellationToken ct = default)
+    { var l = ids.Distinct().ToList(); return db.Veiculos.Where(v => l.Contains(v.Id)).ToListAsync(ct); }
+
+    private static readonly EstadoVeiculo[] PorImp = { EstadoVeiculo.PorValidar, EstadoVeiculo.Validado, EstadoVeiculo.ComErro };
+
+    public Task<List<Veiculo>> ListarPorImportarAsync(CancellationToken ct = default)
+        => db.Veiculos.Where(v => PorImp.Contains(v.Estado)).OrderBy(v => v.Id).ToListAsync(ct);
+
+    public Task<List<Veiculo>> ListarSelecionadosValidosAsync(CancellationToken ct = default)
+        => db.Veiculos.Where(v => v.Estado == EstadoVeiculo.Validado && v.Selecionado).OrderBy(v => v.Id).ToListAsync(ct);
+
+    public Task<List<Veiculo>> ListarPorLoteAsync(string? lote, CancellationToken ct = default)
+        => db.Veiculos.Where(v => PorImp.Contains(v.Estado) && v.Lote == lote).ToListAsync(ct);
+
+    public async Task<List<Veiculo>> ListarPorMatriculasAsync(IEnumerable<string> matriculas, CancellationToken ct = default)
+    {
+        var l = matriculas.Distinct().ToList(); var r = new List<Veiculo>();
+        foreach (var chunk in l.Chunk(500)) r.AddRange(await db.Veiculos.AsNoTracking().Where(v => chunk.Contains(v.Matricula)).ToListAsync(ct));
+        return r;
+    }
+
+    private IQueryable<Veiculo> FiltrarValidacao(ValidacaoFiltro f)
+    {
+        IQueryable<Veiculo> q = db.Veiculos.AsNoTracking();
+        q = f.Escopo switch
+        {
+            EscopoValidacao.PorImportar => q.Where(v => PorImp.Contains(v.Estado)),
+            EscopoValidacao.Importados => q.Where(v => v.Estado == EstadoVeiculo.Importado),
+            EscopoValidacao.Rejeitados => q.Where(v => v.Estado == EstadoVeiculo.Rejeitado),
+            _ => q,
+        };
+        if (!string.IsNullOrWhiteSpace(f.Texto)) q = FiltrarTexto(q, f.Texto);
+        if (!string.IsNullOrEmpty(f.Lote)) q = q.Where(v => v.Lote == f.Lote);
+        if (f.ComErro is { } ce) q = q.Where(v => (v.Estado == EstadoVeiculo.ComErro) == ce);
+        return q;
+    }
+
+    public IAsyncEnumerable<Veiculo> StreamValidacaoAsync(ValidacaoFiltro f) => FiltrarValidacao(f).OrderBy(v => v.Id).AsAsyncEnumerable();
+
+    public async Task<PaginaResultado<Veiculo>> ListarValidacaoAsync(ValidacaoFiltro f, int pagina, int tamanho, CancellationToken ct = default)
+    {
+        var q = FiltrarValidacao(f);
         var total = await q.CountAsync(ct);
-        var itens = await q.OrderByDescending(v => v.Id).Skip((pagina - 1) * tamanho).Take(tamanho).ToListAsync(ct);
+        var itens = await q.OrderBy(v => v.Id).Skip((pagina - 1) * tamanho).Take(tamanho).ToListAsync(ct);
         return new PaginaResultado<Veiculo>(itens, total, pagina, tamanho);
     }
 

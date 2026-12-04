@@ -38,6 +38,9 @@ public class VeiculoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditSe
         => repo.ListarAsync(f, pagina, tamanho, ct);
 
     public Task<Veiculo?> ObterAsync(int id, CancellationToken ct = default) => repo.ObterAsync(id, ct);
+    public Task<PaginaResultado<Veiculo>> ListarValidacaoAsync(ValidacaoFiltro f, int pagina, int tamanho, CancellationToken ct = default) => repo.ListarValidacaoAsync(f, pagina, tamanho, ct);
+    public IAsyncEnumerable<Veiculo> StreamAsync(VeiculoFiltro f) => repo.StreamAsync(f);
+    public IAsyncEnumerable<Veiculo> StreamValidacaoAsync(ValidacaoFiltro f) => repo.StreamValidacaoAsync(f);
 
     public Task<Dictionary<EstadoVeiculo, int>> ContagensAsync(CancellationToken ct = default) => repo.ContarPorEstadoAsync(ct);
 
@@ -88,6 +91,70 @@ public class VeiculoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditSe
         await repo.ApagarAsync(v, ct);
         await audit.RegistarAsync("VeiculoApagado", null, $"ID {id}; VIN {v.Vin}; matrícula {v.Matricula}", ct: ct);
         return r;
+    }
+
+    /// <summary>
+    /// Edição em linha de um campo de um veículo em staging (vin, matricula, km, tipo, obs).
+    /// Depois da edição o estado volta a por validar e a seleção é retirada; o valor anterior fica no histórico.
+    /// </summary>
+    public async Task<Resultado> EditarCampoAsync(int id, string campo, string? valor, CancellationToken ct = default)
+    {
+        var r = new Resultado();
+        var v = (await repo.ObterVariosAsync([id], ct)).FirstOrDefault();
+        if (v is null) { r.Erro("", "Veículo não encontrado."); return r; }
+        if (v.Estado == EstadoVeiculo.Importado) { r.Erro("", "Um veículo já importado não pode ser editado."); return r; }
+        valor = valor?.Trim();
+        string antes, depois;
+        switch (campo)
+        {
+            case "vin":
+                var vin = Vin.Normalizar(valor);
+                if (!Vin.EhValido(vin)) { r.Erro(campo, "O VIN deve ter exatamente 17 caracteres alfanuméricos, sem espaços nem símbolos."); return r; }
+                var outro = await repo.ObterPorVinAsync(vin, ct);
+                if (outro is not null && outro.Id != v.Id) { r.Erro(campo, $"Já existe um veículo com este VIN (matrícula {outro.Matricula})."); return r; }
+                antes = v.Vin; v.Vin = vin; depois = vin;
+                if (v.MatriculaAnterior is not null) (v.Matricula, v.MatriculaAnterior) = Matricula.Resolver(v.MatriculaAnterior, vin);   // os 6 últimos do VIN mudam com ele
+                Certeza(v, "vin");
+                break;
+            case "matricula":
+                if (string.IsNullOrWhiteSpace(valor)) { r.Erro(campo, "A matrícula é obrigatória."); return r; }
+                var (mat, ant) = Matricula.Resolver(valor, v.Vin);
+                var outra = await repo.ObterPorMatriculaAsync(mat, ct);
+                if (outra is not null && outra.Id != v.Id) { r.Erro(campo, $"A matrícula '{mat}' já pertence à viatura com VIN {outra.Vin}. Introduza uma matrícula diferente."); return r; }
+                antes = v.Matricula; v.Matricula = mat; v.MatriculaAnterior = ant; depois = mat;
+                Certeza(v, "matricula");
+                break;
+            case "km":
+                if (!int.TryParse(valor, out var km) || km < 0) { r.Erro(campo, "Quilómetros inválidos."); return r; }
+                antes = v.Km.ToString(); v.Km = km; depois = valor!; Certeza(v, "km");
+                break;
+            case "tipo":
+                if (string.IsNullOrWhiteSpace(valor)) { v.TipoImport = null; antes = ""; depois = ""; break; }
+                var tipos = (await emp.ListarTiposProcessoAsync(ct)).Select(t => t.Abreviatura.Trim()).ToList();
+                var t = tipos.FirstOrDefault(x => string.Equals(x, valor, StringComparison.OrdinalIgnoreCase));
+                if (t is null) { r.Erro(campo, "O tipo de importação não existe nos tipos de processo."); return r; }
+                antes = v.TipoImport ?? ""; v.TipoImport = t; depois = t;
+                break;
+            case "obs":
+                if ((valor?.Length ?? 0) > _o.ObservacoesMaxLength) { r.Erro(campo, $"As observações têm no máximo {_o.ObservacoesMaxLength} caracteres."); return r; }
+                antes = v.Observacoes ?? ""; v.Observacoes = string.IsNullOrEmpty(valor) ? null : valor; depois = valor ?? "";
+                break;
+            default: r.Erro("", "Campo desconhecido."); return r;
+        }
+        if (antes == depois) return r;
+        v.AlteradoEm = DateTime.Now; v.AlteradoPor = user.Nome;
+        if (v.PorImportar) { v.Estado = EstadoVeiculo.PorValidar; v.Selecionado = false; v.MensagemErro = null; }
+        await repo.GuardarAsync(ct);
+        await audit.RegistarAsync("VeiculoEditado", v.Id, $"{campo}: '{antes}' → '{depois}'", ct: ct);
+        return r;
+    }
+
+    // O operador corrigiu o campo: deixa de estar assinalado como incerto
+    private static void Certeza(Veiculo v, string campo)
+    {
+        if (v.CamposIncertos is null) return;
+        var resto = v.CamposIncertos.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(c => c != campo).ToArray();
+        v.CamposIncertos = resto.Length == 0 ? null : string.Join(',', resto);
     }
 
     /// <summary>Valida o input e copia-o para a entidade, aplicando as regras do VIN, da matrícula e da marca/modelo.</summary>

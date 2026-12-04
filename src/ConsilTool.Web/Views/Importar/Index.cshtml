@@ -1,0 +1,61 @@
+@model ImportarVm
+@{ ViewData["Title"] = "Importar"; }
+<h1 class="h4 mb-3">Importar veículos</h1>
+<p class="text-muted">Tudo o que importar fica primeiro em <b>staging</b>, para revisão e validação. Nada vai para a faturação sem passar pelo ecrã de validação.</p>
+@if (!string.IsNullOrEmpty(Model.Erro)) { <div class="alert alert-danger">@Model.Erro</div> }
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ct-cartao h-100">
+      <h2 class="h6">Excel e PDFs de faturas</h2>
+      <form id="formFicheiros" method="post" asp-action="Ficheiros" enctype="multipart/form-data">
+        <div id="drop" class="dropzone mb-2">Arraste aqui os ficheiros <b>.xlsx</b> ou <b>.pdf</b>, ou clique para escolher<br />
+          <small class="text-muted">Até @Model.MaxFiles ficheiros, máximo @Model.MaxFileSizeMb MB cada. Os PDFs são lidos por IA.</small></div>
+        <input type="file" id="ficheiros" name="ficheirosEnviados" multiple accept="@string.Join(',', Model.Extensoes)" hidden />
+        <ul id="lista" class="small mb-2"></ul>
+        <div id="erroFicheiros" class="text-danger small mb-2"></div>
+        <label class="form-label">Tipo de importação (para linhas sem tipo)</label>
+        <select name="tipoLote" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
+        <button class="btn btn-ct" id="enviar" type="submit" disabled>Importar ficheiros</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ct-cartao h-100">
+      <h2 class="h6">Colar texto</h2>
+      <form method="post" asp-action="Texto">
+        <textarea name="texto" class="form-control mb-2" rows="9" placeholder="Cole aqui a lista de veículos (uma por linha, com a marca, o modelo, o VIN e a matrícula)">@Model.Texto</textarea>
+        <label class="form-label">Tipo de importação</label>
+        <select name="tipoLote" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
+        <button class="btn btn-ct" type="submit">Interpretar texto (IA)</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-12"><div class="ct-cartao">Inserção manual: <a asp-controller="Veiculos" asp-action="Criar">novo veículo</a>.</div></div>
+</div>
+@section Scripts {
+<script>
+  const max = @Model.MaxFiles, maxMb = @Model.MaxFileSizeMb, exts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Extensoes));
+  const drop = document.getElementById('drop'), input = document.getElementById('ficheiros'), lista = document.getElementById('lista'),
+        erro = document.getElementById('erroFicheiros'), botao = document.getElementById('enviar');
+  let ficheiros = [];
+  function atualizar() {                       // valida no cliente (o servidor valida sempre também)
+    lista.innerHTML = ''; erro.textContent = ''; let ok = ficheiros.length > 0;
+    if (ficheiros.length > max) { erro.textContent = `Máximo de ${max} ficheiros por lote.`; ok = false; }
+    ficheiros.forEach(f => {
+      const ext = '.' + f.name.split('.').pop().toLowerCase(); const li = document.createElement('li');
+      if (!exts.includes(ext)) { li.textContent = `${f.name}: extensão não aceite`; li.className = 'text-danger'; ok = false; }
+      else if (f.size > maxMb * 1048576) { li.textContent = `${f.name}: excede ${maxMb} MB`; li.className = 'text-danger'; ok = false; }
+      else li.textContent = `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`;
+      lista.appendChild(li);
+    });
+    botao.disabled = !ok;
+    const dt = new DataTransfer(); ficheiros.forEach(f => dt.items.add(f)); input.files = dt.files;
+  }
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { ficheiros = [...input.files]; atualizar(); });
+  ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('sobre'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('sobre'); }));
+  drop.addEventListener('drop', ev => { ficheiros = [...ficheiros, ...ev.dataTransfer.files]; atualizar(); });
+</script>
+}

@@ -13,4 +13,17 @@
     <div class="col-md-3"><a class="text-decoration-none text-reset" asp-controller="Utilizadores" asp-action="Index"><div class="ct-cartao"><div>Utilizadores</div><div class="ct-total">@Model.Utilizadores</div></div></a></div>
   }
 </div>
-@if (Model.VerVeiculos) { <p class="mt-3 text-muted">Os últimos erros de importação aparecerão aqui quando existir a importação para a faturação.</p> }
+@if (Model.VerVeiculos)
+{
+  <div class="ct-cartao mt-3"><h2 class="h6">Últimos erros de importação</h2>
+  @if (!Model.UltimosErros.Any()) { <div class="text-muted">Sem erros recentes.</div> }
+  else
+  {
+    <table class="table table-sm mb-0"><thead><tr><th>Data</th><th>VIN</th><th>Marca / modelo</th><th>Erro</th><th></th></tr></thead><tbody>
+    @foreach (var e in Model.UltimosErros)
+    {
+      <tr><td>@e.Quando.ToString("dd/MM/yyyy HH:mm")</td><td class="vin-input">@e.Vin</td><td>@e.Marca @e.Modelo</td><td class="text-danger">@e.Mensagem</td>
+        <td><a asp-controller="Validacao" asp-action="Index" asp-route-texto="@e.Vin">Corrigir</a></td></tr>
+    }</tbody></table>
+  }</div>
+}

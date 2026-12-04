@@ -22,6 +22,13 @@ public class Veiculo
     public string? MatriculaAnterior { get; set; }        // matrícula original quando substituída pelo fim do VIN
     public string? Observacoes { get; set; }
 
+    // --- Texto de origem (staging) ---
+    public string? MarcaTexto { get; set; }               // marca tal como veio no ficheiro/texto/PDF
+    public string? ModeloTexto { get; set; }              // modelo tal como veio (base das equivalências)
+    public string? CamposIncertos { get; set; }           // campos que a IA não leu com certeza (ex.: "vin,matricula"), a amarelo
+    public bool ModeloPorEquivalencia { get; set; }       // modelo escolhido por equivalência memorizada
+    public string? Lote { get; set; }                     // identifica a importação (mesmo upload/colagem)
+
     // --- Estado e origem ---
     public EstadoVeiculo Estado { get; set; } = EstadoVeiculo.PorValidar;
     public bool Selecionado { get; set; }                 // "para importar"
@@ -39,4 +46,13 @@ public class Veiculo
     public string? RejeitadoPor { get; set; }
     public DateTime? ImportadoEm { get; set; }            // data de inserção na faturação
     public string? ImportadoPor { get; set; }
+    public string? NumeroProcesso { get; set; }           // strNumero do processo criado na faturação
+
+    /// <summary>Estado da comparação com a Emp_WEB: não existe, existe parcialmente (só a marca) ou existe.</summary>
+    public ComparacaoMarcaModelo Comparacao =>
+        string.IsNullOrEmpty(CodMarca) ? ComparacaoMarcaModelo.NaoExiste
+        : string.IsNullOrEmpty(CodModelo) ? ComparacaoMarcaModelo.Parcial : ComparacaoMarcaModelo.Existe;
+
+    /// <summary>Em staging = ainda não foi enviado para a faturação.</summary>
+    public bool PorImportar => Estado is EstadoVeiculo.PorValidar or EstadoVeiculo.Validado or EstadoVeiculo.ComErro;
 }

@@ -1,0 +1,15 @@
+@model EquivalenciasVm
+@{ ViewData["Title"] = "Equivalências de modelos"; }
+<h1 class="h4 mb-3">Equivalências de modelos</h1>
+<form method="get" class="ct-cartao mb-3 row g-2"><div class="col-md-4"><input name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="Pesquisar marca, texto de origem ou modelo" /></div><div class="col-md-3"><button class="btn btn-sm btn-ct">Pesquisar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Limpar</a></div></form>
+<table class="table table-sm table-striped table-ct align-middle"><thead><tr><th>Marca</th><th>Texto de origem</th><th>Modelo</th><th>Criada</th><th>Alterada</th><th></th></tr></thead><tbody>
+@foreach (var e in Model.Pagina.Itens)
+{
+  <tr><td>@e.CodMarca</td><td>@e.TextoOrigem</td><td>@e.DescModelo <span class="text-muted small">(@e.CodModelo)</span></td>
+    <td>@e.CriadoPor, @e.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(e.AlteradoEm is null ? "—" : $"{e.AlteradoPor}, {e.AlteradoEm:dd/MM/yyyy HH:mm}")</td>
+    <td class="text-nowrap"><a class="btn btn-sm btn-outline-dark" asp-action="Editar" asp-route-id="@e.Id">Alterar</a>
+      <form asp-action="Apagar" asp-route-id="@e.Id" method="post" class="d-inline" onsubmit="return confirm('Apagar esta equivalência? Deixa de ser usada nas importações seguintes (as já gravadas não são afetadas).');"><button class="btn btn-sm btn-outline-danger">Apagar</button></form></td></tr>
+}
+@if (!Model.Pagina.Itens.Any()) { <tr><td colspan="6" class="text-center text-muted">Sem equivalências.</td></tr> }
+</tbody></table>
+@if (Model.Pagina.TotalPaginas > 1) { <nav><ul class="pagination pagination-sm">@for (var i = 1; i <= Model.Pagina.TotalPaginas; i++) { <li class="page-item @(i == Model.Pagina.Pagina ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-pagina="@i" asp-route-texto="@Model.Texto">@i</a></li> }</ul></nav> }

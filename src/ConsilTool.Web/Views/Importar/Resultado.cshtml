@@ -1,0 +1,19 @@
+@model ImportacaoResultadoVm
+@{ ViewData["Title"] = "Resultado da importação"; }
+<h1 class="h4 mb-3">Resultado: passaram para staging <b>@Model.TotalInseridas</b></h1>
+@foreach (var r in Model.Resumos)
+{
+  <div class="ct-cartao mb-3">
+    <h2 class="h6">@r.Origem: @r.Inseridas inseridas, @r.Erros.Count com erro</h2>
+    @foreach (var a in r.Avisos) { <div class="alert alert-warning py-1 small">@a</div> }
+    @if (r.Erros.Any())
+    {
+      <table class="table table-sm"><thead><tr><th>Linha</th><th>VIN</th><th>Motivo</th></tr></thead><tbody>
+      @foreach (var e in r.Erros) { <tr><td>@e.Linha</td><td class="vin-input">@e.Vin</td><td>@e.Mensagem</td></tr> }
+      </tbody></table>
+      <div class="small text-muted">As linhas com erro não foram gravadas; as válidas seguiram para staging.</div>
+    }
+  </div>
+}
+<a class="btn btn-ct" asp-controller="Validacao" asp-action="Index">Ir para a validação</a>
+<a class="btn btn-outline-secondary" asp-action="Index">Importar mais</a>

@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ConsilTool.Web.Controllers;
 
-public class PainelController(VeiculoService veiculos, UserManager<ApplicationUser> um) : Controller
+public class PainelController(VeiculoService veiculos, ConsilTool.Application.Abstractions.IImportacaoErroRepository erros, UserManager<ApplicationUser> um) : Controller
 {
     private IEnumerable<string> Perfis => User.FindAll(System.Security.Claims.ClaimTypes.Role).Select(r => r.Value);
 
@@ -29,6 +29,7 @@ public class PainelController(VeiculoService veiculos, UserManager<ApplicationUs
             vm.Importados = N(EstadoVeiculo.Importado);
             vm.Rejeitados = N(EstadoVeiculo.Rejeitado);
             vm.PorImportar = N(EstadoVeiculo.PorValidar) + N(EstadoVeiculo.Validado) + N(EstadoVeiculo.ComErro);
+            vm.UltimosErros = await erros.UltimosAsync(5);
         }
         if (vm.VerFerramentas) vm.Utilizadores = await um.Users.CountAsync();
         return View(vm);

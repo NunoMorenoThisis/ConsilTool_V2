@@ -2,6 +2,10 @@ using System.Globalization;
 using ConsilTool.Application.Abstractions;
 using ConsilTool.Application.Options;
 using ConsilTool.Application.Seguranca;
+using ConsilTool.Application.Equivalencias;
+using ConsilTool.Application.Faturacao;
+using ConsilTool.Application.Importacao;
+using ConsilTool.Application.Validacao;
 using ConsilTool.Application.Veiculos;
 using ConsilTool.Infrastructure;
 using ConsilTool.Infrastructure.Identity;
@@ -23,6 +27,22 @@ builder.Services.Configure<VeiculoOptions>(builder.Configuration.GetSection(Veic
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<VeiculoService>();
+builder.Services.AddScoped<ImportacaoService>();
+builder.Services.AddScoped<ValidacaoService>();
+builder.Services.AddScoped<ResolucaoService>();
+builder.Services.AddScoped<EquivalenciaService>();
+builder.Services.AddScoped<EnvioFaturacaoService>();
+builder.Services.AddScoped<FicheirosImportacaoService>();
+builder.Services.AddHostedService<PdfRetentionService>();
+builder.Services.Configure<ImportacaoOptions>(builder.Configuration.GetSection(ImportacaoOptions.Secao));
+
+// Limite de pedido = (ficheiros por lote × tamanho máximo) + margem, vindo da configuração
+var imp = builder.Configuration.GetSection(ImportacaoOptions.Secao).Get<ImportacaoOptions>() ?? new ImportacaoOptions();
+long limitePedido = (long)imp.MaxFiles * imp.MaxFileSizeMb * 1024 * 1024 + 1024 * 1024;
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = limitePedido);
+builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = limitePedido);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = limitePedido);
+builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");   // pedidos fetch do ecrã de validação
 
 // Identity: política de palavras-passe e bloqueio configuráveis
 var pol = builder.Configuration.GetSection("PasswordPolicy");

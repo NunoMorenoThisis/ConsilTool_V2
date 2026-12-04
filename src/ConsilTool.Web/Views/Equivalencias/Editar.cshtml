@@ -1,0 +1,13 @@
+@model EquivalenciaEditarVm
+@{ ViewData["Title"] = "Alterar equivalência"; }
+<div class="ct-cartao" style="max-width:36rem">
+  <h1 class="h4 mb-3">Alterar equivalência</h1>
+  <p>Marca: <b>@Model.CodMarca</b><br />Texto de origem: <b>@Model.TextoOrigem</b></p>
+  <form method="post" asp-action="Editar" asp-route-id="@Model.Id">
+    <label class="form-label">Modelo</label>
+    <input type="search" id="filtro" class="form-control form-control-sm mb-1" placeholder="Pesquisar modelo…" />
+    <select name="codModelo" id="modelo" class="form-select" size="10">@foreach (var m in Model.Modelos) { <option value="@m.Codigo" selected="@(m.Codigo == Model.CodModelo)">@m.Descricao</option> }</select>
+    <div class="mt-3"><button class="btn btn-ct">Guardar</button> <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a></div>
+  </form>
+</div>
+@section Scripts { <script>document.getElementById('filtro').addEventListener('input', e => { const t = e.target.value.toLowerCase(); [...document.getElementById('modelo').options].forEach(o => o.hidden = !o.text.toLowerCase().includes(t)); });</script> }

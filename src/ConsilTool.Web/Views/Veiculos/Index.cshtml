@@ -15,7 +15,8 @@
   <div class="col-md-2"><label class="form-label">Faturação</label>
     <select name="importado" class="form-select form-select-sm"><option value="">Todos</option>
     <option value="true" selected="@(Model.Importado == true)">Já enviados</option><option value="false" selected="@(Model.Importado == false)">Por enviar</option></select></div>
-  <div class="col-md-3"><button class="btn btn-sm btn-ct">Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Limpar</a></div>
+  <div class="col-md-3"><button class="btn btn-sm btn-ct">Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Limpar</a>
+    <a class="btn btn-sm btn-outline-dark" asp-action="Exportar" asp-route-texto="@Model.Texto" asp-route-estado="@Model.Estado" asp-route-origem="@Model.Origem" asp-route-importado="@Model.Importado">Exportar Excel</a></div>
 </form>
 <div class="table-responsive"><table class="table table-sm table-striped table-ct align-middle">
   <thead><tr><th>VIN</th><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Km</th><th>Tipo</th><th>Estado</th><th>Origem</th><th>Inserido</th><th>Na faturação</th><th>Observações</th><th></th></tr></thead>
@@ -23,7 +24,7 @@
   @foreach (var v in p.Itens)
   {
     <tr>
-      <td class="vin-input">@v.Vin</td><td>@v.Matricula</td><td>@v.DescMarca</td><td>@v.DescModelo</td><td>@v.Km</td><td>@v.TipoImport</td>
+      <td class="vin-input">@v.Vin</td><td>@v.Matricula</td><td>@(v.DescMarca ?? v.MarcaTexto)</td><td>@(v.DescModelo ?? v.ModeloTexto)</td><td>@v.Km</td><td>@v.TipoImport</td>
       <td><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger">@v.MensagemErro</div> }</td>
       <td>@v.Origem</td><td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td><td>@v.Observacoes</td>
       <td class="text-nowrap">

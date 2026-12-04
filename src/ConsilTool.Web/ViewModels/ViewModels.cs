@@ -27,6 +27,7 @@ public class PainelVm
     public bool VerVeiculos { get; set; }
     public bool VerFerramentas { get; set; }
     public int Utilizadores { get; set; }
+    public List<ImportacaoErro> UltimosErros { get; set; } = [];
 }
 
 public class VeiculoListaVm
@@ -68,3 +69,55 @@ public class UtilizadorVm
 }
 
 public class UtilizadorLinha { public string Id = ""; public string UserName = ""; public string Nome = ""; public string Perfil = ""; public bool Ativo; public bool Bloqueado; }
+
+public class ImportarVm
+{
+    public string[] Tipos { get; set; } = [];
+    public int MaxFiles { get; set; }
+    public int MaxFileSizeMb { get; set; }
+    public string[] Extensoes { get; set; } = [];
+    public string? Texto { get; set; }
+    public string? Erro { get; set; }
+}
+
+public class ImportacaoResultadoVm
+{
+    public List<ConsilTool.Application.Importacao.ResumoImportacao> Resumos { get; set; } = [];
+    public int TotalInseridas => Resumos.Sum(r => r.Inseridas);
+}
+
+public class ValidacaoVm
+{
+    public PaginaResultado<Veiculo> Pagina { get; set; } = null!;
+    public EscopoValidacao Escopo { get; set; }
+    public string? Texto { get; set; }
+    public string? Lote { get; set; }
+    public bool? ComErro { get; set; }
+    public int PorImportar { get; set; }
+    public int Importados { get; set; }
+    public int Rejeitados { get; set; }
+    public int SelecionadosValidos { get; set; }      // o botão Importar fica inativo se for 0
+    public string[] Tipos { get; set; } = [];
+}
+
+public class ResultadoImportacaoVm
+{
+    public Guid ExecucaoId { get; set; }
+    public int Importados { get; set; }
+    public List<ImportacaoErro> Erros { get; set; } = [];
+}
+
+public class EquivalenciasVm
+{
+    public PaginaResultado<EquivalenciaModelo> Pagina { get; set; } = null!;
+    public string? Texto { get; set; }
+}
+
+public class EquivalenciaEditarVm
+{
+    public int Id { get; set; }
+    public string CodMarca { get; set; } = "";
+    public string TextoOrigem { get; set; } = "";
+    public string? CodModelo { get; set; }
+    public IReadOnlyList<ItemCodigo> Modelos { get; set; } = [];
+}

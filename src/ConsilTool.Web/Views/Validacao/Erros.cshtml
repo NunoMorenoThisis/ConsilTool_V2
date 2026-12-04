@@ -1,0 +1,8 @@
+@model ConsilTool.Application.Abstractions.PaginaResultado<ConsilTool.Domain.Entities.ImportacaoErro>
+@{ ViewData["Title"] = "Registo de erros de importação"; }
+<div class="d-flex justify-content-between mb-3"><h1 class="h4 mb-0">Registo de erros de importação</h1><a class="btn btn-sm btn-outline-dark" asp-action="ExportarErros">Exportar para Excel</a></div>
+<table class="table table-sm table-ct"><thead><tr><th>Data</th><th>Utilizador</th><th>VIN</th><th>Marca</th><th>Modelo</th><th>Erro</th></tr></thead><tbody>
+@foreach (var e in Model.Itens) { <tr><td>@e.Quando.ToString("dd/MM/yyyy HH:mm")</td><td>@e.Utilizador</td><td class="vin-input">@e.Vin</td><td>@e.Marca</td><td>@e.Modelo</td><td class="text-danger">@e.Mensagem</td></tr> }
+@if (!Model.Itens.Any()) { <tr><td colspan="6" class="text-center text-muted">Sem erros registados.</td></tr> }
+</tbody></table>
+@if (Model.TotalPaginas > 1) { <nav><ul class="pagination pagination-sm">@for (var i = 1; i <= Model.TotalPaginas; i++) { <li class="page-item @(i == Model.Pagina ? "active" : "")"><a class="page-link" asp-action="Erros" asp-route-pagina="@i">@i</a></li> }</ul></nav> }

@@ -38,7 +38,10 @@
         {
             <nav class="ct-menu">
                 <a class="@Ativo("Painel")" asp-controller="Painel" asp-action="Index">Painel</a>
+                @if (AppPermissions.Tem(perfis, Opcao.Importar)) { <a class="@Ativo("Importar")" asp-controller="Importar" asp-action="Index">Importar</a> }
+                @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Validacao")" asp-controller="Validacao" asp-action="Index">Validação</a> }
                 @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Veiculos")" asp-controller="Veiculos" asp-action="Index">Veículos</a> }
+                @if (AppPermissions.Tem(perfis, Opcao.Equivalencias)) { <a class="@Ativo("Equivalencias")" asp-controller="Equivalencias" asp-action="Index">Equivalências</a> }
                 @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index">Ferramentas</a> }
             </nav>
         }

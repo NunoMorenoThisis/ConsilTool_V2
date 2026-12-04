@@ -36,7 +36,8 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(60)");
 
                     b.Property<string>("Detalhe")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<DateTime>("Quando")
                         .HasColumnType("datetime2");
@@ -58,6 +59,105 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                     b.ToTable("Auditoria");
                 });
 
+            modelBuilder.Entity("ConsilTool.Domain.Entities.EquivalenciaModelo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AlteradoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AlteradoPor")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("CodMarca")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("CodModelo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CriadoPor")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("DescModelo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TextoOrigem")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodMarca", "TextoOrigem")
+                        .IsUnique();
+
+                    b.ToTable("Equivalencias");
+                });
+
+            modelBuilder.Entity("ConsilTool.Domain.Entities.ImportacaoErro", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ExecucaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Marca")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Modelo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("Quando")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Utilizador")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("VeiculoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Vin")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExecucaoId");
+
+                    b.HasIndex("Quando");
+
+                    b.ToTable("ImportacaoErros");
+                });
+
             modelBuilder.Entity("ConsilTool.Domain.Entities.Veiculo", b =>
                 {
                     b.Property<int>("Id")
@@ -72,6 +172,10 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                     b.Property<string>("AlteradoPor")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("CamposIncertos")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CodMarca")
                         .HasMaxLength(30)
@@ -117,6 +221,14 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                     b.Property<int?>("LinhaOrigem")
                         .HasColumnType("int");
 
+                    b.Property<string>("Lote")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("MarcaTexto")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Matricula")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -127,8 +239,19 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("MensagemErro")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("ModeloPorEquivalencia")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModeloTexto")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NumeroProcesso")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Observacoes")
                         .HasMaxLength(2000)
@@ -160,8 +283,9 @@ namespace ConsilTool.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Estado");
 
-                    b.HasIndex("Matricula")
-                        .IsUnique();
+                    b.HasIndex("Lote");
+
+                    b.HasIndex("Matricula");
 
                     b.HasIndex("Vin")
                         .IsUnique();

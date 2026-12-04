@@ -23,3 +23,14 @@ body { background: var(--cor-fundo); color: var(--cor-texto); }
 .table-ct { background: var(--cor-cartao); }
 .tl { border-left: 3px solid var(--cor-destaque); margin-left: .5rem; padding-left: 1rem; }
 .tl-item { margin-bottom: 1rem; }
+
+/* Importação e validação */
+.campo-incerto { background: var(--cor-aviso-campo) !important; }              /* campo que a IA não leu com certeza */
+.dropzone { border: 2px dashed var(--cor-borda); border-radius: .5rem; padding: 2rem; text-align: center; background: var(--cor-cartao); cursor: pointer; }
+.dropzone.sobre { border-color: var(--cor-destaque); background: var(--cor-aviso-campo); }
+.contador { display: block; text-decoration: none; color: var(--cor-texto); }
+.contador.ativo .ct-cartao { border: 2px solid var(--cor-destaque); }
+.tabela-valid td { vertical-align: middle; font-size: .85rem; }
+.tabela-valid input.cell-edit { min-width: 7rem; }
+.tabela-valid td.col-vin input { min-width: 12rem; font-family: Consolas, monospace; text-transform: uppercase; }
+.cmp-Existe { color: var(--cor-estado-validado); } .cmp-Parcial { color: var(--cor-estado-rejeitado); } .cmp-NaoExiste { color: var(--cor-estado-erro); }
