@@ -27,3 +27,39 @@ Aplicação web interna (.NET 10, SQL Server, IIS) para importar veículos para 
 ## Estilo visual
 - Fundo `#CECECE`. Cabeçalho e menu com fundo `#000000`. Título ConsilTool a branco na fonte Vipnagorgialla (bold e itálico sintetizados). Letras do menu a branco `#FFFFFF` (alterado a pedido do utilizador em 2026-12-04; antes `#C15500`).
 - Todas as cores num único ficheiro de estilos ou de variáveis.
+
+## Arquitetura
+Solução `ConsilTool.slnx` (.NET 10, ASP.NET Core MVC), em camadas:
+- `src/ConsilTool.Domain`: entidades (`Veiculo`, `AuditEntry`, `EquivalenciaModelo`, `ImportacaoErro`), enums e regras puras (`Vin`, `Matricula`, `TextoNormalizado`).
+- `src/ConsilTool.Application`: serviços e interfaces (`Veiculos`, `Importacao`, `Validacao`, `Equivalencias`, `Faturacao`), `Seguranca/AppPermissions` (opções e perfis) e classes de opções.
+- `src/ConsilTool.Infrastructure`: EF Core + Identity (base da ConsilTool, migrações), `EmpWebReader` (Dapper, só leitura), `Billing` (envio para a faturação), `Files` (Excel), `Ai` (extração e `Ai/Chat`).
+- `src/ConsilTool.Web`: controladores, vistas, `wwwroot/css/theme.css` (cores) e `site.css`.
+- `tests/ConsilTool.Tests`: xUnit. `deploy/sql`: scripts para o DBA. `tools/` e `ai-context/`: esquema da faturação dado à IA do chat (gerado por `tools/gerar-esquema-ia.py`).
+- Tabela única `Veiculos` na ConsilTool. Estados: PorValidar=1, Validado=2, ComErro=3, Rejeitado=4, Importado=5 (Importado = enviado para a faturação). Origens: Manual, Excel, Pdf, Texto.
+- Perfis: `Administrador` e `Gestor de Veículos`. O menu "Utilizadores" (gestão de utilizadores e alteração de palavras-passe pelo admin) é só do Administrador.
+
+## Comandos
+- Compilar e testar: `dotnet build ConsilTool.slnx` e `dotnet test tests/ConsilTool.Tests`.
+- Correr: em `src/ConsilTool.Web`, `dotnet run --launch-profile http` (http://localhost:5034) ou `dotnet watch run`. A app aplica as migrações e cria o admin ao arrancar.
+- Nova migração: `dotnet ef migrations add <Nome> -p src/ConsilTool.Infrastructure -s src/ConsilTool.Web` (ferramenta local `dotnet-tools.json`, versão 10.0.x).
+- Se o build falhar com MSB3021/MSB3027 (ficheiro bloqueado), a app ainda está a correr: pará-la primeiro.
+
+## Configuração e segredos
+- Em desenvolvimento: `dotnet user-secrets` em `src/ConsilTool.Web`. Em produção: variáveis de ambiente no IIS (`appcmd set config ... /section:system.webServer/aspNetCore /+environmentVariables`), com `__` no lugar de `:`.
+- Chaves: `ConnectionStrings:ConsilTool`, `EmpWebRead`, `EmpWebWrite` (se faltar, o envio usa a `EmpWebRead`: em produção deve existir, com utilizador só com escrita nas 3 tabelas), `ChatConsilTool`, `ChatEmpWeb` (só leitura), `Ai:ApiKey`, `Seed:AdminUser` (omissão `admin`) e `Seed:AdminPassword` (só no primeiro arranque).
+- Mapeamento dos campos enviados à faturação em `Billing` no `appsettings.json` (`{Fonte}` = variável, restante = literal). Modelo da IA em `Ai:Model`.
+- `ChatLigacoes` exige as ligações `Chat*` separadas, nunca as de escrita. O script `deploy/sql/utilizadores-chat-somente-leitura.sql` cria os logins só de leitura (feito pelo DBA, a app não o executa).
+
+## Decisões e armadilhas
+- Não criar marcas nem modelos na Emp_WEB: as falhas ficam com erro e continuam selecionadas. Equivalências de modelos guardadas na ConsilTool.
+- Extração por IA (texto/PDF): `tool_choice` tem de ser `auto` (alguns modelos dão erro 400 com `tool`). A IA só devolve dados para staging, nunca para a faturação, e ignora dados pessoais.
+- Chat de IA: ferramentas fixas parametrizadas, vistas `vw_Chat_*` na base da ConsilTool e SELECT livre validado (`SqlSomenteLeitura`). Na Emp_WEB não se criam vistas.
+- Os códigos de marca/modelo da `Emp_WEB_Dev` local (LocalDB, falsa) diferem dos da Emp_WEB real (ex.: Citroën `CIT` vs `6`): não misturar dados de testes entre as duas.
+- `sqlcmd` na ConsilTool precisa de `-I` (QUOTED_IDENTIFIER). Não escrever para o shell caracteres acentuados fora de UTF-8.
+- Não existem testes com a API real da Claude nem com utilizadores SQL só de leitura reais: validar antes de produção.
+
+## Pendente
+- Guia de publicação em IIS (bundle .NET 10, Application Pool, permissões de `App_Data` e `logs`) e migração teste→produção.
+- Utilizador SQL dedicado `EmpWebWrite` e logins do chat em produção.
+- Validar contra a Emp_WEB real: `strCodVersao`/`strCodNivel` NULL ou `''`, tipos das colunas, triggers e `dtmData`.
+- Testar extração por texto/PDF e o chat com chave real; confirmar a licença da fonte Vipnagorgialla; verificação visual no browser.
