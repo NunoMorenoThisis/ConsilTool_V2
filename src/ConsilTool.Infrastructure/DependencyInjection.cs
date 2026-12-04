@@ -31,6 +31,7 @@ public static class DependencyInjection
         s.AddSingleton<ChatTool, HistoricoVeiculoTool>(); s.AddSingleton<ChatTool, EquivalenciasTool>();
         s.AddSingleton<ChatTool, ViaturasFaturacaoTool>(); s.AddSingleton<ChatTool, ProcessosFaturacaoTool>(); s.AddSingleton<ChatTool, NumeradoresFaturacaoTool>();
         s.AddSingleton<ChatTool, MarcasModelosFaturacaoTool>(); s.AddSingleton<ChatTool, TiposProcessoFaturacaoTool>();
+        s.AddSingleton<ChatTool, SqlFaturacaoTool>(); s.AddSingleton<ChatTool, SqlConsilToolTool>();   // SELECT livre só de leitura (validado)
         s.AddHttpClient<IChatService, ChatService>((sp, c) =>
             c.Timeout = TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<AiOptions>>().Value.TimeoutSeconds));
         s.AddSingleton<IExcelReader, ExcelReader>();

@@ -1,6 +1,6 @@
 @model List<UtilizadorLinha>
 @{ ViewData["Title"] = "Utilizadores"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Ferramentas — Utilizadores</h1><a class="btn btn-ct" asp-action="Criar">Novo utilizador</a></div>
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Utilizadores</h1><a class="btn btn-ct" asp-action="Criar">Novo utilizador</a></div>
 <table class="table table-sm table-ct align-middle"><thead><tr><th>Utilizador</th><th>Nome</th><th>Perfil</th><th>Estado</th><th></th></tr></thead><tbody>
 @foreach (var u in Model)
 {
@@ -10,7 +10,6 @@
       <a class="btn btn-sm btn-outline-dark" asp-action="Editar" asp-route-id="@u.Id">Editar</a>
       <form asp-action="Estado" method="post" class="d-inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="ativar" value="@((!u.Ativo).ToString().ToLower())" />
         <button class="btn btn-sm btn-outline-secondary">@(u.Ativo ? "Desativar" : "Ativar")</button></form>
-      <form asp-action="Repor" method="post" class="d-inline" onsubmit="var p=prompt('Nova palavra-passe temporária para @u.UserName:'); if(!p) return false; this.novaPassword.value=p; return true;">
-        <input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="novaPassword" /><button class="btn btn-sm btn-outline-secondary">Repor palavra-passe</button></form>
+      <a class="btn btn-sm btn-outline-secondary" asp-action="Repor" asp-route-id="@u.Id">Alterar palavra-passe</a>
     </td></tr>
 }</tbody></table>

@@ -10,7 +10,8 @@
   <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Importados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Importados"><div class="ct-cartao"><div>Já importados</div><div class="ct-total">@Model.Importados</div></div></a></div>
   <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Rejeitados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Rejeitados"><div class="ct-cartao"><div>Rejeitados</div><div class="ct-total">@Model.Rejeitados</div></div></a></div>
   <div class="col-md-3 d-flex flex-column justify-content-center gap-2">
-    <form asp-action="Validar" method="post"><button class="btn btn-ct w-100">Validar todos os por importar</button></form>
+    <button type="button" class="btn btn-ct w-100" id="btnValidarSel" disabled>Validar selecionados (<span id="nVal">0</span>)</button>
+    <form asp-action="Validar" method="post"><button class="btn btn-outline-dark w-100 btn-sm">Validar todos os por importar</button></form>
     <form asp-action="Importar" method="post" id="formImportar"><button class="btn btn-dark w-100" id="btnImportar" disabled>Importar para a base de dados (<span id="nSel">@Model.SelecionadosValidos</span>)</button></form>
   </div>
 </div>
@@ -26,13 +27,15 @@
 
 <div class="table-responsive"><table class="table table-sm table-striped table-ct tabela-valid">
   <thead><tr>
-    <th><input type="checkbox" id="todos" title="Selecionar/desselecionar todos os visíveis" /></th>
+    <th title="Escolher os registos a validar"><input type="checkbox" id="todosVal" title="Selecionar/desselecionar todos os visíveis para validar" /><div class="small fw-normal">Validar</div></th>
+    <th><input type="checkbox" id="todos" title="Selecionar/desselecionar todos os visíveis para importar" /><div class="small fw-normal">Importar</div></th>
     <th>VIN</th><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Km</th><th>Tipo</th><th>Estado</th><th>Observações</th><th>Origem</th><th>Inserido</th><th>Na faturação</th><th></th></tr></thead>
   <tbody>
   @foreach (var v in p.Itens)
   {
     var editavel = v.Estado != EstadoVeiculo.Importado;
     <tr data-id="@v.Id" data-marca="@v.CodMarca" data-modelo-texto="@v.ModeloTexto" data-marca-texto="@v.MarcaTexto">
+      <td>@if (editavel && v.Estado != EstadoVeiculo.Rejeitado) { <input type="checkbox" class="selval" /> }</td>
       <td><input type="checkbox" class="sel" @(v.Selecionado ? "checked" : "") @(v.Estado == EstadoVeiculo.Validado ? "" : "disabled") /></td>
       <td class="col-vin @Inc(v, "vin")">@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="vin" value="@v.Vin" maxlength="17" /> } else { @v.Vin }</td>
       <td class="@Inc(v, "matricula")">@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="matricula" value="@v.Matricula" /> } else { @v.Matricula }
@@ -60,7 +63,7 @@
       </td>
     </tr>
   }
-  @if (!p.Itens.Any()) { <tr><td colspan="13" class="text-center text-muted">Sem veículos neste filtro.</td></tr> }
+  @if (!p.Itens.Any()) { <tr><td colspan="14" class="text-center text-muted">Sem veículos neste filtro.</td></tr> }
   </tbody></table></div>
 @if (p.TotalPaginas > 1)
 {
@@ -101,6 +104,16 @@
     selecionar(cs.map(c => +c.closest('tr').dataset.id), e.target.checked);
   });
 
+  // Escolha dos registos a validar (só no cliente; só se envia ao carregar em "Validar selecionados")
+  const btnVal = document.getElementById('btnValidarSel'), nVal = document.getElementById('nVal');
+  const marcadosVal = () => [...document.querySelectorAll('.selval:checked')];
+  function contarVal() { const n = marcadosVal().length; nVal.textContent = n; btnVal.disabled = n == 0; }
+  document.querySelectorAll('.selval').forEach(c => c.addEventListener('change', contarVal));
+  document.getElementById('todosVal').addEventListener('change', e => { document.querySelectorAll('.selval').forEach(c => c.checked = e.target.checked); contarVal(); });
+  btnVal.addEventListener('click', async () => {
+    btnVal.disabled = true; await post(base + '/ValidarSelecionados', { ids: marcadosVal().map(c => +c.closest('tr').dataset.id) }); location.reload();
+  });
+
   // Rejeitar / Repor
   document.querySelectorAll('.acao').forEach(b => b.addEventListener('click', async () => {
     await post(base + '/' + b.dataset.acao, { ids: [+b.closest('tr').dataset.id] }); location.reload();
@@ -122,14 +135,28 @@
   });
 
   // --- Resolução de marca/modelo ---
-  const modal = new bootstrap.Modal(document.getElementById('modalRes'));
   const $ = id => document.getElementById(id); let atual = null, marcas = null;
-  const filtrar = (inp, sel) => inp.addEventListener('input', () => { const t = inp.value.toLowerCase(); [...sel.options].forEach(o => o.hidden = !o.text.toLowerCase().includes(t)); });
-  filtrar($('resFiltroMarca'), $('resMarca')); filtrar($('resFiltroModelo'), $('resModelo'));
+  const modal = new bootstrap.Modal(document.getElementById('modalRes'));
+  // Listas pesquisáveis: guarda-se a lista completa e reconstroem-se as opções a cada tecla (sem acentos/maiúsculas, vários termos)
+  const norm = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const listas = new Map();                                      // select -> itens completos
+  function preencher(sel, itens, inp) {
+    listas.set(sel, itens); if (inp) inp.value = ''; mostrar(sel, '');
+  }
+  function mostrar(sel, texto) {
+    const termos = norm(texto).split(/\s+/).filter(Boolean), escolhido = sel.value;
+    sel.innerHTML = '';
+    (listas.get(sel) || []).filter(i => termos.every(t => norm(i.descricao).includes(t))).forEach(i => sel.add(new Option(i.descricao, i.codigo)));
+    if (!sel.options.length) { const o = new Option((listas.get(sel) || []).length ? 'Sem resultados para a pesquisa' : 'Sem modelos para esta marca (confirme a marca da viatura)', ''); o.disabled = true; sel.add(o); return; }
+    if (escolhido) sel.value = escolhido;                        // mantém a escolha se ainda visível
+    else if (termos.length && sel.options.length) sel.selectedIndex = 0;   // com pesquisa, pré-seleciona o primeiro resultado
+  }
+  const ligar = (inp, sel) => inp.addEventListener('input', () => mostrar(sel, inp.value));
+  ligar($('resFiltroMarca'), $('resMarca')); ligar($('resFiltroModelo'), $('resModelo'));
   async function carregarModelos(marca) {
-    $('resModelo').innerHTML = ''; if (!marca) return;
+    preencher($('resModelo'), [], $('resFiltroModelo')); if (!marca) return;
     const ms = await (await fetch('@Url.Action("Modelos", "Veiculos")?marca=' + encodeURIComponent(marca))).json();
-    ms.forEach(m => $('resModelo').add(new Option(m.descricao, m.codigo)));
+    preencher($('resModelo'), ms, $('resFiltroModelo'));
   }
   document.querySelectorAll('.resolver').forEach(a => a.addEventListener('click', async ev => {
     ev.preventDefault(); const tr = a.closest('tr');
@@ -140,7 +167,7 @@
     $('resOrigem').textContent = 'Texto de origem: ' + (atual.tipo === 'marca' ? tr.dataset.marcaTexto : tr.dataset.marcaTexto + ' ' + tr.dataset.modeloTexto);
     if (atual.tipo === 'marca') {
       marcas ??= await (await fetch(base + '/Marcas')).json();
-      $('resMarca').innerHTML = ''; marcas.forEach(m => $('resMarca').add(new Option(m.descricao, m.codigo)));
+      preencher($('resMarca'), marcas, $('resFiltroMarca'));
     } else {
       await carregarModelos(atual.marca);
       (await (await fetch(base + '/Propostas?id=' + atual.id)).json()).forEach(p => {       // modelos mais parecidos

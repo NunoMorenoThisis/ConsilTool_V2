@@ -17,6 +17,14 @@ public class ValidacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquiv
     public async Task<ResumoValidacao> ValidarTodosAsync(CancellationToken ct = default)
         => await ValidarAsync(await repo.ListarPorImportarAsync(ct), ct);
 
+    // Valida só os veículos escolhidos no ecrã (ignora os já importados ou rejeitados)
+    public async Task<ResumoValidacao> ValidarSelecionadosAsync(IEnumerable<int> ids, CancellationToken ct = default)
+    {
+        var estados = new[] { EstadoVeiculo.PorValidar, EstadoVeiculo.Validado, EstadoVeiculo.ComErro };
+        var vs = (await repo.ObterVariosAsync(ids.Distinct(), ct)).Where(v => estados.Contains(v.Estado)).ToList();
+        return await ValidarAsync(vs, ct);
+    }
+
     public async Task<ResumoValidacao> ValidarAsync(List<Veiculo> vs, CancellationToken ct = default)
     {
         if (vs.Count == 0) return new(0, 0, 0);

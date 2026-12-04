@@ -43,7 +43,7 @@
                 @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Veiculos")" asp-controller="Veiculos" asp-action="Index">Veículos</a> }
                 @if (AppPermissions.Tem(perfis, Opcao.Equivalencias)) { <a class="@Ativo("Equivalencias")" asp-controller="Equivalencias" asp-action="Index">Equivalências</a> }
                 @if (AppPermissions.Tem(perfis, Opcao.InteligenciaArtificial)) { <a class="@Ativo("IA")" asp-controller="IA" asp-action="Index">Inteligência Artificial</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index">Ferramentas</a> }
+                @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index">Utilizadores</a> }
             </nav>
         }
     </header>

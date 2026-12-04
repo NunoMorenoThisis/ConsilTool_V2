@@ -122,3 +122,15 @@ public class EquivalenciaEditarVm
     public string? CodModelo { get; set; }
     public IReadOnlyList<ItemCodigo> Modelos { get; set; } = [];
 }
+
+/// <summary>Alteração da palavra-passe de outro utilizador pelo administrador.</summary>
+public class ReporPasswordVm
+{
+    public string Id { get; set; } = "";
+    public string UserName { get; set; } = "";
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Indique a nova palavra-passe.")]
+    public string? NovaPassword { get; set; }
+    [System.ComponentModel.DataAnnotations.Compare(nameof(NovaPassword), ErrorMessage = "As palavras-passe não coincidem.")]
+    public string? Confirmar { get; set; }
+    public bool ObrigarMudar { get; set; } = true;               // por omissão o utilizador muda-a no próximo login
+}

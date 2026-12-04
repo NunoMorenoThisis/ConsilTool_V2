@@ -17,11 +17,20 @@ GRANT SELECT ON OBJECT::dbo.vw_Chat_Veiculos        TO [consiltool_chat];
 GRANT SELECT ON OBJECT::dbo.vw_Chat_ErrosImportacao TO [consiltool_chat];
 GRANT SELECT ON OBJECT::dbo.vw_Chat_Auditoria       TO [consiltool_chat];
 GRANT SELECT ON OBJECT::dbo.vw_Chat_Equivalencias   TO [consiltool_chat];
--- Nada mais: sem acesso às tabelas, aos utilizadores (Identity) nem a escrita.
+-- Para o SELECT livre (ferramenta sql_consiltool): leitura de todas as tabelas, menos utilizadores/perfis (Identity). Sem escrita.
+ALTER ROLE db_datareader ADD MEMBER [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetUsers      TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetUserRoles  TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetUserClaims TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetUserLogins TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetUserTokens TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetRoles      TO [consiltool_chat];
+DENY SELECT ON OBJECT::dbo.AspNetRoleClaims TO [consiltool_chat];
+-- Sem escrita: o utilizador não pertence a db_datawriter nem tem INSERT/UPDATE/DELETE/EXECUTE.
 GO
 
 -- ============================================================
--- 2) Emp_WEB (faturação): SELECT só nas tabelas que as ferramentas leem.
+-- 2) Emp_WEB (faturação): leitura de toda a base (SELECT livre), sem escrita.
 --    Não se cria nenhum objeto na Emp_WEB; apenas um utilizador com permissões de leitura.
 -- ============================================================
 USE [master];
@@ -29,10 +38,5 @@ CREATE LOGIN [consiltool_chat_emp] WITH PASSWORD = N'<PALAVRA-PASSE>', CHECK_POL
 GO
 USE [Emp_WEB];
 CREATE USER [consiltool_chat_emp] FOR LOGIN [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Tbl_Aut_Viaturas        TO [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Tbl_Aut_Marcas          TO [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Tbl_Aut_Modelos         TO [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Tbl_Aut_TiposProcessos  TO [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Tbl_Numeradores         TO [consiltool_chat_emp];
-GRANT SELECT ON OBJECT::dbo.Mov_Std_Processos       TO [consiltool_chat_emp];
+ALTER ROLE db_datareader ADD MEMBER [consiltool_chat_emp];   -- só SELECT; nunca db_datawriter nem EXECUTE
 GO

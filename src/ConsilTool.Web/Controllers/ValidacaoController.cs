@@ -42,6 +42,15 @@ public class ValidacaoController(VeiculoService veiculos, ValidacaoService valid
         return RedirectToAction(nameof(Index));
     }
 
+    // Botão Validar selecionados: só as linhas marcadas na coluna "Validar"
+    [HttpPost]
+    public async Task<IActionResult> ValidarSelecionados([FromBody] IdsPedido p)
+    {
+        var r = await validacao.ValidarSelecionadosAsync(p.Ids);
+        TempData["ok"] = r.Total == 0 ? "Nenhum veículo selecionado para validar." : $"Validação concluída ({r.Total} selecionados): {r.Validos} válidos, {r.ComErro} com erro.";
+        return Json(new { ok = true });
+    }
+
     public record IdsPedido(int[] Ids, bool Selecionar = true);
 
     // Checkbox "para importar" (linha ou cabeçalho = todos os visíveis)

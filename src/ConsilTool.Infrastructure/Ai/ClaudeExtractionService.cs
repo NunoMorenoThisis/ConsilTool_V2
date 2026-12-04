@@ -24,6 +24,7 @@ public class ClaudeExtractionService(HttpClient http, IOptions<AiOptions> opts, 
     private const string Regras = """
         És um assistente que extrai dados de VEÍCULOS de documentos de uma empresa automóvel portuguesa.
         Regras obrigatórias:
+        - Responde SEMPRE chamando a ferramenta registar_veiculos (mesmo que não encontres veículos: lista vazia). Não escrevas texto.
         - Extrai APENAS estes campos por veículo: marca, modelo, vin, matricula, km.
         - IGNORA tudo o resto: nomes de clientes, moradas, NIF, contactos, números e datas de fatura, preços, totais. Nunca os devolvas.
         - Cada veículo é uma linha própria (um documento pode ter vários veículos).
@@ -108,7 +109,7 @@ public class ClaudeExtractionService(HttpClient http, IOptions<AiOptions> opts, 
         {
             ["model"] = _o.Model, ["max_tokens"] = _o.MaxTokens, ["system"] = Regras,
             ["tools"] = new JsonArray { new JsonObject { ["name"] = Ferramenta, ["description"] = "Regista os veículos extraídos.", ["input_schema"] = EsquemaVeiculos.DeepClone() } },
-            ["tool_choice"] = new JsonObject { ["type"] = "tool", ["name"] = Ferramenta },       // força saída estruturada
+            ["tool_choice"] = new JsonObject { ["type"] = "auto" },       // alguns modelos não aceitam forçar a ferramenta (erro 400): a instrução das regras obriga a usá-la
             ["messages"] = new JsonArray { new JsonObject { ["role"] = "user", ["content"] = conteudo } },
         };
         using var req = new HttpRequestMessage(HttpMethod.Post, _o.Endpoint) { Content = JsonContent.Create(corpo) };

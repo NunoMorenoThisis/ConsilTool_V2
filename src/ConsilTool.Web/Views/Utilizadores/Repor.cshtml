@@ -1,0 +1,12 @@
+@model ReporPasswordVm
+@{ ViewData["Title"] = "Alterar palavra-passe"; }
+<h1 class="h4 mb-3">Alterar palavra-passe — @Model.UserName</h1>
+<form asp-action="Repor" method="post" class="ct-cartao" style="max-width:32rem" autocomplete="off">
+  <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+  <div class="mb-3"><label class="form-label" asp-for="NovaPassword">Nova palavra-passe</label>
+    <input asp-for="NovaPassword" type="password" class="form-control" autocomplete="new-password" /><span asp-validation-for="NovaPassword" class="text-danger"></span></div>
+  <div class="mb-3"><label class="form-label" asp-for="Confirmar">Confirmar palavra-passe</label>
+    <input asp-for="Confirmar" type="password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Confirmar" class="text-danger"></span></div>
+  <div class="form-check mb-3"><input asp-for="ObrigarMudar" class="form-check-input" /><label class="form-check-label" asp-for="ObrigarMudar">Obrigar o utilizador a mudar a palavra-passe no próximo início de sessão</label></div>
+  <button class="btn btn-ct">Guardar</button> <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+</form>

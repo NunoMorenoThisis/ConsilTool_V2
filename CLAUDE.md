@@ -21,9 +21,9 @@ Aplicação web interna (.NET 10, SQL Server, IIS) para importar veículos para 
 
 ## Segurança
 - Chave da API de IA e connection strings só em `dotnet user-secrets` (desenvolvimento) ou configuração segura (produção), nunca no código nem em ficheiros versionados.
-- A IA do chat só lê, através de vistas e de um utilizador de base de dados só de leitura. Nunca executa SQL livre.
+- A IA do chat só lê, com utilizadores de base de dados só de leitura (sem escrita). Pode executar SELECT livre, mas só uma instrução SELECT validada pela aplicação (limites de linhas e tempo), nunca escrita, e sem acesso às tabelas Identity (AspNet*). Decisão do utilizador em 2026-12-04, que substitui a regra anterior de só vistas.
 - Autenticação apenas pelo login próprio da aplicação (ASP.NET Core Identity), sem autenticação integrada do Windows.
 
 ## Estilo visual
-- Fundo `#CECECE`. Cabeçalho e menu com fundo `#000000`. Título ConsilTool a branco na fonte Vipnagorgialla (bold e itálico sintetizados). Letras do menu `rgb(193, 85, 0)` (`#C15500`).
+- Fundo `#CECECE`. Cabeçalho e menu com fundo `#000000`. Título ConsilTool a branco na fonte Vipnagorgialla (bold e itálico sintetizados). Letras do menu a branco `#FFFFFF` (alterado a pedido do utilizador em 2026-12-04; antes `#C15500`).
 - Todas as cores num único ficheiro de estilos ou de variáveis.

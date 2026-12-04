@@ -119,7 +119,7 @@ public class ChatTests
     public void Nenhuma_ferramenta_aceita_sql_livre()
     {
         var lig = new ChatLigacoes(new ConfigurationBuilder().Build());
-        var todas = typeof(ChatTool).Assembly.GetTypes().Where(t => typeof(ChatTool).IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructors().Single().GetParameters().Length == 1)
+        var todas = typeof(ChatTool).Assembly.GetTypes().Where(t => typeof(ChatTool).IsAssignableFrom(t) && !t.IsAbstract && !typeof(SqlLivreTool).IsAssignableFrom(t) && t.GetConstructors().Single().GetParameters().Length == 1)
             .Select(t => (ChatTool)Activator.CreateInstance(t, lig)!).ToList();
         Assert.True(todas.Count >= 10);
         var proibidos = new[] { "sql", "query", "consulta", "comando", "command", "tabela", "table", "coluna", "column", "where", "ordenar", "order" };
@@ -137,6 +137,32 @@ public class ChatTests
         var lig = new ChatLigacoes(new ConfigurationBuilder().Build());
         Assert.False(new PesquisarVeiculosTool(lig).Disponivel); Assert.False(new ViaturasFaturacaoTool(lig).Disponivel);
     }
+
+    // --- SELECT livre: só leitura, uma instrução, sem escrita nem tabelas de utilizadores ---
+    [Theory]
+    [InlineData("SELECT TOP 5 * FROM Tbl_Aut_Viaturas")]
+    [InlineData("select count(*) from Veiculos where Vin like '%DROP TABLE%'")]          // palavras proibidas dentro de texto são só texto
+    [InlineData("WITH x AS (SELECT 1 a) SELECT a FROM x;")]
+    [InlineData("SELECT * FROM INFORMATION_SCHEMA.TABLES")]
+    public void Sql_valido_e_aceite(string sql) => Assert.NotEmpty(SqlSomenteLeitura.Validar(sql));
+
+    [Theory]
+    [InlineData("DROP TABLE Veiculos")]
+    [InlineData("SELECT 1; DELETE FROM Veiculos")]
+    [InlineData("SELECT * INTO copia FROM Veiculos")]
+    [InlineData("SELECT 1 -- x")]
+    [InlineData("SELECT /* x */ 1")]
+    [InlineData("EXEC xp_cmdshell 'dir'")]
+    [InlineData("SELECT * FROM [AspNetUsers]")]
+    [InlineData("SELECT * FROM dbo.AspNetUsers")]
+    [InlineData("SELECT * FROM sys.sql_logins")]
+    [InlineData("SELECT * FROM master.dbo.sysdatabases")]
+    [InlineData("SELECT * FROM OPENROWSET('SQLNCLI','x','select 1')")]
+    [InlineData("SELECT 'abc")]
+    [InlineData("UPDATE Veiculos SET Km = 1")]
+    [InlineData("SELECT @@version")]
+    [InlineData("")]
+    public void Sql_perigoso_e_recusado(string sql) => Assert.Throws<ArgumentException>(() => SqlSomenteLeitura.Validar(sql));
 
     [Fact] public void Like_escapa_curingas() => Assert.Equal("a[%]b[_]c[[]", ChatTool.EscaparLike("a%b_c["));
 }

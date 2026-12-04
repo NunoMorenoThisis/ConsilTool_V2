@@ -86,20 +86,29 @@ public class UtilizadoresController(UserManager<ApplicationUser> um, IAuditServi
         return RedirectToAction(nameof(Index));
     }
 
-    // Repor palavra-passe: o utilizador terá de a mudar no próximo login
+    // Alterar a palavra-passe de outro utilizador (formulário com campos de palavra-passe)
+    [HttpGet]
+    public async Task<IActionResult> Repor(string id)
+    {
+        var u = await um.FindByIdAsync(id);
+        return u is null ? NotFound() : View(new ReporPasswordVm { Id = u.Id, UserName = u.UserName! });
+    }
+
     [HttpPost]
-    public async Task<IActionResult> Repor(string id, string novaPassword)
+    public async Task<IActionResult> Repor(string id, ReporPasswordVm m)
     {
         var u = await um.FindByIdAsync(id);
         if (u is null) return NotFound();
+        m.Id = u.Id; m.UserName = u.UserName!;
+        if (!ModelState.IsValid) return View(m);
         var token = await um.GeneratePasswordResetTokenAsync(u);
-        var r = await um.ResetPasswordAsync(u, token, novaPassword ?? "");
-        if (!r.Succeeded) { TempData["erro"] = string.Join(" ", r.Errors.Select(e => e.Description)); return RedirectToAction(nameof(Index)); }
-        u.DeveMudarPassword = true;
+        var r = await um.ResetPasswordAsync(u, token, m.NovaPassword!);          // aplica a política de palavras-passe
+        if (!r.Succeeded) { foreach (var e in r.Errors) ModelState.AddModelError("", e.Description); return View(m); }
+        u.DeveMudarPassword = m.ObrigarMudar;
         await um.UpdateAsync(u);
-        await um.ResetAccessFailedCountAsync(u);
-        await audit.RegistarAsync("PasswordRepostaPorAdmin", detalhe: u.UserName);
-        TempData["ok"] = $"Palavra-passe de {u.UserName} reposta.";
+        await um.ResetAccessFailedCountAsync(u);                                 // desbloqueia tentativas falhadas
+        await audit.RegistarAsync("PasswordAlteradaPorAdmin", detalhe: $"{u.UserName} (obrigar mudança: {m.ObrigarMudar})");   // nunca regista a palavra-passe
+        TempData["ok"] = $"Palavra-passe de {u.UserName} alterada.";
         return RedirectToAction(nameof(Index));
     }
 
