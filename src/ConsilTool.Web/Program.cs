@@ -18,6 +18,13 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Segredos (connection strings, chave da IA) num ficheiro à parte, NUNCA versionado: appsettings.Secrets.json ao lado da aplicação
+// e/ou o caminho indicado pela variável de ambiente CONSILTOOL_SECRETS_FILE (de preferência fora da pasta publicada).
+// Ficheiros opcionais: se não existirem, vale o resto da configuração (user-secrets, variáveis de ambiente).
+var ficheirosSegredos = new List<string>();
+foreach (var caminho in new[] { Path.Combine(builder.Environment.ContentRootPath, "appsettings.Secrets.json"), Environment.GetEnvironmentVariable("CONSILTOOL_SECRETS_FILE") })
+    if (!string.IsNullOrWhiteSpace(caminho) && File.Exists(caminho)) { builder.Configuration.AddJsonFile(caminho, optional: false, reloadOnChange: false); ficheirosSegredos.Add(caminho); }
+
 // Logs para ficheiro (rotação diária) e consola
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration)
     .WriteTo.Console().WriteTo.File("logs/consiltool-.log", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 60));
@@ -85,6 +92,7 @@ builder.Services.AddAuthorization(o =>
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
 
 var app = builder.Build();
+foreach (var f in ficheirosSegredos) app.Logger.LogInformation("Ficheiro de segredos carregado: {Ficheiro}", f);   // só o caminho, nunca os valores
 
 // Interface em português de Portugal
 var pt = new CultureInfo("pt-PT");

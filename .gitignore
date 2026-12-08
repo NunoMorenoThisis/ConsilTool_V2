@@ -484,3 +484,7 @@ logs/
 
 # PDFs arquivados (RGPD): nunca versionar
 App_Data/
+
+# Segredos de configuração: nunca versionar (só o .example.json)
+appsettings.Secrets.json
+**/appsettings.Secrets.json

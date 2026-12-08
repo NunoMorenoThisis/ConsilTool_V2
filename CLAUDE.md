@@ -46,6 +46,7 @@ Solução `ConsilTool.slnx` (.NET 10, ASP.NET Core MVC), em camadas:
 - Se o build falhar com MSB3021/MSB3027 (ficheiro bloqueado), a app ainda está a correr: pará-la primeiro.
 
 ## Configuração e segredos
+- Segredos em ficheiro (instalação no cliente): `appsettings.Secrets.json` ao lado da aplicação e/ou o caminho em `CONSILTOOL_SECRETS_FILE` (de preferência fora da pasta publicada). É opcional, está no `.gitignore`, não vai no `dotnet publish` e tem prioridade sobre user-secrets e variáveis. O modelo versionado é `appsettings.Secrets.example.json`. Nunca pôr valores reais em ficheiros versionados.
 - Em desenvolvimento: `dotnet user-secrets` em `src/ConsilTool.Web`. Em produção: variáveis de ambiente no IIS (`appcmd set config ... /section:system.webServer/aspNetCore /+environmentVariables`), com `__` no lugar de `:`.
 - Chaves: `ConnectionStrings:ConsilTool`, `EmpWebRead`, `EmpWebWrite` (se faltar, o envio usa a `EmpWebRead`: em produção deve existir, com utilizador só com escrita nas 3 tabelas), `ChatConsilTool`, `ChatEmpWeb` (só leitura), `Ai:ApiKey`, `Seed:AdminUser` (omissão `admin`) e `Seed:AdminPassword` (só no primeiro arranque).
 - Mapeamento dos campos enviados à faturação em `Billing` no `appsettings.json` (`{Fonte}` = variável, restante = literal). Modelo da IA em `Ai:Model`.

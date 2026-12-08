@@ -22,6 +22,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- O ficheiro real de segredos nunca vai no pacote publicado (evita levar segredos de desenvolvimento ao cliente); o exemplo vai -->
+    <Content Update="appsettings.Secrets.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Secrets.example.json" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Contexto de esquema para o chat de IA (gerado por tools/gerar-esquema-ia.py) -->
     <Content Include="..\..\ai-context\esquema-faturacao.txt" Link="ai-context\esquema-faturacao.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
