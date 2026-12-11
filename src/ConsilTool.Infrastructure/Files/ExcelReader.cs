@@ -35,10 +35,10 @@ public class ExcelReader : IExcelReader
             else if (k == "MODEL") colunas.TryAdd("modelo", c.Address.ColumnNumber);
             else if (k == "KM") colunas.TryAdd("km", c.Address.ColumnNumber);
             else if (k.StartsWith("MATRICULA")) colunas.TryAdd("matricula", c.Address.ColumnNumber);   // "matrículas"
-            else if (k == "TIPOIMPORT" || k == "TIPO IMPORT") colunas.TryAdd("tipo", c.Address.ColumnNumber);
+            else if (k == "CLIENTE") colunas.TryAdd("cliente", c.Address.ColumnNumber);                 // layout v3: o cliente define o TipoImport
             else if (k is "OBSERVACOES" or "OBS") colunas.TryAdd("obs", c.Address.ColumnNumber);        // opcional
         }
-        var nomes = new Dictionary<string, string> { ["vin"] = "Vh code", ["marca"] = "Brand", ["modelo"] = "Model", ["km"] = "Km", ["matricula"] = "matrículas", ["tipo"] = "TipoImport" };
+        var nomes = new Dictionary<string, string> { ["vin"] = "Vh code", ["marca"] = "Brand", ["modelo"] = "Model", ["km"] = "Km", ["matricula"] = "Matrícula", ["cliente"] = "Cliente" };
         var falta = nomes.Where(n => !colunas.ContainsKey(n.Key)).Select(n => n.Value).ToList();
         if (falta.Count > 0) throw new ImportacaoException($"Faltam colunas no ficheiro: {string.Join(", ", falta)}.");
 
@@ -58,11 +58,16 @@ public class ExcelReader : IExcelReader
                 if (cel.DataType == XLDataType.Number) km = (int)Math.Round(cel.GetDouble());
                 else if (Limpar(cel.GetFormattedString()) is { } t) { var d = new string(t.Where(char.IsDigit).ToArray()); if (d != "" && int.TryParse(d, out var k)) km = k; else avisos.Add($"Linha {r}: Km '{t}' não reconhecido (ficou 0)."); }
             }
-            linhas.Add(new LinhaImportada(vin, marca, modelo, km, mat, Txt(row, "tipo"), r, Txt(row, "obs")));
+            linhas.Add(new LinhaImportada(vin, marca, modelo, km, mat, TipoPorCliente(Txt(row, "cliente")), r, Txt(row, "obs")));
         }
         if (linhas.Count == 0) avisos.Add("O ficheiro não tem veículos abaixo do cabeçalho.");
         return new ResultadoLeitura(linhas, avisos);
     }
+
+    /// <summary>Cliente vazio → sem tipo (o operador escolhe); "Consilcar" → Impus; qualquer outro cliente → ImpTR.</summary>
+    public static string? TipoPorCliente(string? cliente) =>
+        string.IsNullOrWhiteSpace(cliente) ? null
+        : TextoNormalizado.Normalizar(cliente) == "CONSILCAR" ? "Impus" : "ImpTR";
 
     private static string Chave(IXLCell c) => TextoNormalizado.Normalizar(c.GetFormattedString());
     private static string? Limpar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

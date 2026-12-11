@@ -50,7 +50,7 @@ public class Fase2Tests
     {
         using var s = Livro(ws => { ws.Cell(1, 1).Value = "Vh code"; ws.Cell(1, 2).Value = "Brand"; ws.Cell(2, 1).Value = "VF7SXHMRVPT555584"; });
         var ex = Assert.Throws<ImportacaoException>(() => new ExcelReader().Ler(s));
-        Assert.Contains("Model", ex.Message); Assert.Contains("Km", ex.Message); Assert.Contains("TipoImport", ex.Message);
+        Assert.Contains("Model", ex.Message); Assert.Contains("Km", ex.Message); Assert.Contains("Cliente", ex.Message);
     }
 
     [Fact]
@@ -59,9 +59,9 @@ public class Fase2Tests
         using var s = Livro(ws =>
         {
             ws.Cell(1, 1).Value = "Título do ficheiro";                      // linha de título antes do cabeçalho
-            string[] cab = { "TipoImport", "matrículas", "Km", "Model", "Brand", "Vh code", "Country" };
+            string[] cab = { "Cliente", "Matrícula", "Km", "Model", "Brand", "Vh code", "Country" };
             for (int i = 0; i < cab.Length; i++) ws.Cell(3, i + 1).Value = cab[i];
-            object[] l1 = { "Impus", "12-AB-34", 45044, "C3", "Citroen", "VF7SXHMRVPT555584", "Spain" };
+            object[] l1 = { "Consilcar", "12-AB-34", 45044, "C3", "Citroen", "VF7SXHMRVPT555584", "Spain" };
             for (int i = 0; i < l1.Length; i++) ws.Cell(4, i + 1).Value = XLCellValue.FromObject(l1[i]);
             ws.Cell(6, 6).Value = "VF7SXHMRVPT555585";                     // linha 5 vazia
         });
@@ -70,6 +70,15 @@ public class Fase2Tests
         Assert.Equal(("VF7SXHMRVPT555584", "Citroen", "C3", 45044, "12-AB-34", "Impus"), (r.Linhas[0].Vin, r.Linhas[0].Marca, r.Linhas[0].Modelo, r.Linhas[0].Km, r.Linhas[0].Matricula, r.Linhas[0].TipoImport));
         Assert.Equal(6, r.Linhas[1].LinhaOrigem);
     }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    [InlineData("Consilcar", "Impus")]
+    [InlineData(" CONSILCAR ", "Impus")]
+    [InlineData("Willar", "ImpTR")]
+    public void Cliente_define_o_tipo_de_importacao(string? cliente, string? esperado) =>
+        Assert.Equal(esperado, ExcelReader.TipoPorCliente(cliente));
 
     // --- Resposta da IA ---
     [Fact]
