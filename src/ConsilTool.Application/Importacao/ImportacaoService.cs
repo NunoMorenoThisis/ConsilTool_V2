@@ -14,7 +14,7 @@ public record ResumoImportacao(string Origem, int Inseridas, IReadOnlyList<ErroL
 /// Grava as linhas lidas (Excel, texto, PDF) em staging, a tabela Veiculos da ConsilTool. NUNCA toca na Emp_WEB.
 /// Linhas inválidas (VIN mal formado, duplicado…) não entram e são listadas com o motivo; as válidas entram.
 /// </summary>
-public class ImportacaoService(IVeiculoRepository repo, IAuditService audit, ICurrentUser user, IOptions<VeiculoOptions> opts)
+public class ImportacaoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditService audit, ICurrentUser user, IOptions<VeiculoOptions> opts)
 {
     public async Task<ResumoImportacao> ImportarAsync(ResultadoLeitura leitura, OrigemImportacao origem, string? ficheiro,
         string? tipoLote, string lote, CancellationToken ct = default)
@@ -24,6 +24,9 @@ public class ImportacaoService(IVeiculoRepository repo, IAuditService audit, ICu
         var vinsDoLote = new HashSet<string>();
         var agora = DateTime.Now;
         var tiposOk = opts.Value.TiposImport;
+        // Marcas da faturação (só leitura) para resolver a marca já na importação; se a Emp_WEB falhar, a importação segue e a marca resolve-se ao validar
+        IReadOnlyList<ItemCodigo> marcas = [];
+        try { marcas = await emp.ListarMarcasAsync(ct); } catch (Exception) { /* sem marcas: fica por resolver */ }
 
         foreach (var l in leitura.Linhas)
         {
@@ -42,8 +45,13 @@ public class ImportacaoService(IVeiculoRepository repo, IAuditService audit, ICu
             var incertos = l.Incertos?.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim().ToLowerInvariant()).Distinct().ToList() ?? [];
             if (string.IsNullOrWhiteSpace(mat) && !incertos.Contains("matricula")) incertos.Add("matricula");
 
+            // Marca: igualdade pela descrição ou código, sem maiúsculas nem acentos (mesma regra da validação)
+            var nMarca = TextoNormalizado.Normalizar(l.Marca);
+            var marca = nMarca == "" ? null : marcas.FirstOrDefault(x => TextoNormalizado.Normalizar(x.Descricao) == nMarca || TextoNormalizado.Normalizar(x.Codigo) == nMarca);
+
             novos.Add(new Veiculo
             {
+                CodMarca = marca?.Codigo, DescMarca = marca?.Descricao,
                 Vin = vin, Matricula = mat, MatriculaAnterior = anterior, Km = l.Km is > 0 ? l.Km.Value : 0, TipoImport = string.IsNullOrWhiteSpace(tipo) ? null : tipo,
                 MarcaTexto = Limitar(l.Marca, 100), ModeloTexto = Limitar(l.Modelo, 200),
                 Observacoes = string.IsNullOrWhiteSpace(l.Observacoes) ? null : l.Observacoes.Trim(),
