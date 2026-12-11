@@ -37,7 +37,7 @@ public class FicheirosImportacaoService(IExcelReader excel, IExtractionService i
                 if (ext == ".xlsx")
                 {
                     if (!(bytes.Length > 3 && bytes[0] == 'P' && bytes[1] == 'K')) throw new ImportacaoException($"'{nome}' não é um Excel (.xlsx) válido.");   // assinatura ZIP
-                    res.Add(await staging.ImportarAsync(excel.Ler(new MemoryStream(bytes)), OrigemImportacao.Excel, nome, tipoLote, lote, ct));
+                    res.Add(await staging.ImportarAsync(excel.Ler(new MemoryStream(bytes)), OrigemImportacao.Excel, nome, null, lote, ct));
                 }
                 else
                 {

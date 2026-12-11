@@ -53,7 +53,7 @@ Solução `ConsilTool.slnx` (.NET 10, ASP.NET Core MVC), em camadas:
 - `ChatLigacoes` exige as ligações `Chat*` separadas, nunca as de escrita. O script `deploy/sql/utilizadores-chat-somente-leitura.sql` cria os logins só de leitura (feito pelo DBA, a app não o executa).
 
 ## Decisões e armadilhas
-- Excel layout v3 (`docs/ListadeAbertura_v3.xlsx`): o `TipoImport` vem da coluna `Cliente` (W): vazio = sem tipo (o operador escolhe), `Consilcar` = `Impus`, outro valor = `ImpTR`. O envio usa o `TipoImport` da viatura em `strAbrevTpProcesso`. Decisão do utilizador em 2026-12-11.
+- Excel layout v3 (`docs/ListadeAbertura_v3.xlsx`): o `TipoImport` vem da coluna `Cliente` (W): vazio = sem tipo (o operador escolhe; o tipo escolhido no ecrã de importação não se aplica ao Excel), `Consilcar` = `Impus`, outro valor = `ImpTR`. O envio usa o `TipoImport` da viatura em `strAbrevTpProcesso`. Decisão do utilizador em 2026-12-11.
 - Não criar marcas nem modelos na Emp_WEB: as falhas ficam com erro e continuam selecionadas. Equivalências de modelos guardadas na ConsilTool.
 - Extração por IA (texto/PDF): `tool_choice` tem de ser `auto` (alguns modelos dão erro 400 com `tool`). A IA só devolve dados para staging, nunca para a faturação, e ignora dados pessoais.
 - Chat de IA: ferramentas fixas parametrizadas, vistas `vw_Chat_*` na base da ConsilTool e SELECT livre validado (`SqlSomenteLeitura`). Na Emp_WEB não se criam vistas.
