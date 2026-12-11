@@ -14,7 +14,7 @@ public record ResumoImportacao(string Origem, int Inseridas, IReadOnlyList<ErroL
 /// Grava as linhas lidas (Excel, texto, PDF) em staging, a tabela Veiculos da ConsilTool. NUNCA toca na Emp_WEB.
 /// Linhas inválidas (VIN mal formado, duplicado…) não entram e são listadas com o motivo; as válidas entram.
 /// </summary>
-public class ImportacaoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditService audit, ICurrentUser user, IOptions<VeiculoOptions> opts)
+public class ImportacaoService(IVeiculoRepository repo, IEmpWebReader emp, IEquivalenciaRepository equivs, IAuditService audit, ICurrentUser user, IOptions<VeiculoOptions> opts)
 {
     public async Task<ResumoImportacao> ImportarAsync(ResultadoLeitura leitura, OrigemImportacao origem, string? ficheiro,
         string? tipoLote, string lote, CancellationToken ct = default)
@@ -26,7 +26,19 @@ public class ImportacaoService(IVeiculoRepository repo, IEmpWebReader emp, IAudi
         var tiposOk = opts.Value.TiposImport;
         // Marcas da faturação (só leitura) para resolver a marca já na importação; se a Emp_WEB falhar, a importação segue e a marca resolve-se ao validar
         IReadOnlyList<ItemCodigo> marcas = [];
-        try { marcas = await emp.ListarMarcasAsync(ct); } catch (Exception) { /* sem marcas: fica por resolver */ }
+        ILookup<(string, string), EquivalenciaModelo> equivalencias = Enumerable.Empty<EquivalenciaModelo>().ToLookup(e => (e.CodMarca, e.TextoOrigem));
+        try
+        {
+            marcas = await emp.ListarMarcasAsync(ct);
+            equivalencias = (await equivs.ListarTodasAsync(ct)).ToLookup(e => (e.CodMarca, e.TextoOrigem));
+        }
+        catch (Exception) { /* sem marcas: fica por resolver */ }
+        var modelosCache = new Dictionary<string, IReadOnlyList<ItemCodigo>>();
+        async Task<IReadOnlyList<ItemCodigo>> Modelos(string cod)
+        {
+            if (modelosCache.TryGetValue(cod, out var m)) return m;
+            try { return modelosCache[cod] = await emp.ListarModelosAsync(cod, ct); } catch (Exception) { return modelosCache[cod] = []; }
+        }
 
         foreach (var l in leitura.Linhas)
         {
@@ -49,9 +61,22 @@ public class ImportacaoService(IVeiculoRepository repo, IEmpWebReader emp, IAudi
             var nMarca = TextoNormalizado.Normalizar(l.Marca);
             var marca = nMarca == "" ? null : marcas.FirstOrDefault(x => TextoNormalizado.Normalizar(x.Descricao) == nMarca || TextoNormalizado.Normalizar(x.Codigo) == nMarca);
 
+            // Modelo (só se a marca foi resolvida): equivalência memorizada e, se não houver, igualdade normalizada (como na validação)
+            ItemCodigo? modelo = null; var porEquivalencia = false;
+            var nModelo = TextoNormalizado.Normalizar(l.Modelo);
+            if (marca is not null && nModelo != "")
+            {
+                var modelos = await Modelos(marca.Codigo);
+                var eq = equivalencias[(marca.Codigo, nModelo)].FirstOrDefault();
+                modelo = eq is null ? null : modelos.FirstOrDefault(x => x.Codigo == eq.CodModelo);
+                if (modelo is not null) porEquivalencia = true;
+                else modelo = modelos.FirstOrDefault(x => TextoNormalizado.Normalizar(x.Descricao) == nModelo);
+            }
+
             novos.Add(new Veiculo
             {
                 CodMarca = marca?.Codigo, DescMarca = marca?.Descricao,
+                CodModelo = modelo?.Codigo, DescModelo = modelo?.Descricao, ModeloPorEquivalencia = porEquivalencia,
                 Vin = vin, Matricula = mat, MatriculaAnterior = anterior, Km = l.Km is > 0 ? l.Km.Value : 0, TipoImport = string.IsNullOrWhiteSpace(tipo) ? null : tipo,
                 MarcaTexto = Limitar(l.Marca, 100), ModeloTexto = Limitar(l.Modelo, 200),
                 Observacoes = string.IsNullOrWhiteSpace(l.Observacoes) ? null : l.Observacoes.Trim(),
