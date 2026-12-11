@@ -54,6 +54,11 @@ Solução `ConsilTool.slnx` (.NET 10, ASP.NET Core MVC), em camadas:
 
 ## Decisões e armadilhas
 - Excel layout v3 (`docs/ListadeAbertura_v3.xlsx`): o `TipoImport` vem da coluna `Cliente` (W): vazio = sem tipo (o operador escolhe; o tipo escolhido no ecrã de importação não se aplica ao Excel), `Consilcar` = `Impus`, outro valor = `ImpTR`. O envio usa o `TipoImport` da viatura em `strAbrevTpProcesso`. Decisão do utilizador em 2026-12-11.
+- Excel: o leitor (`ExcelReader`) localiza as colunas pelo nome do cabeçalho; obrigatórias: `Vh code`, `Brand`, `Model`, `Km`, `Matrícula`, `Cliente` (a coluna antiga `TipoImport` já não é lida). Regra do tipo em `ExcelReader.TipoPorCliente`.
+- A importação (`ImportacaoService`) já resolve marca e modelo na Emp_WEB (só leitura): marca por igualdade normalizada (descrição ou código, sem maiúsculas nem acentos); modelo por equivalência memorizada e, se não houver, igualdade normalizada. Se a Emp_WEB falhar, a importação segue e resolve-se ao validar. Antes só se resolvia ao carregar em "Validar" (marca a vermelho).
+- Scripts SQL idempotentes (`deploy/sql/criar-base-consiltool.sql`): as vistas `vw_Chat_*` são criadas dentro de `EXEC(N'...')` (a migração `VistasChat` usa o mesmo), porque `CREATE VIEW` tem de ser a única instrução do lote.
+- Sub-aplicação no IIS (ex.: `/ConsilTool`): redirecionamentos têm de usar `Request.PathBase` (ex.: `ForcePasswordChangeMiddleware`).
+- `Seed:AdminPassword` só vale na criação do admin (primeiro arranque) e o admin é obrigado a mudá-la. Para repor em desenvolvimento: apagar o utilizador na `ConsilTool_Dev` e arrancar a app.
 - Não criar marcas nem modelos na Emp_WEB: as falhas ficam com erro e continuam selecionadas. Equivalências de modelos guardadas na ConsilTool.
 - Extração por IA (texto/PDF): `tool_choice` tem de ser `auto` (alguns modelos dão erro 400 com `tool`). A IA só devolve dados para staging, nunca para a faturação, e ignora dados pessoais.
 - Chat de IA: ferramentas fixas parametrizadas, vistas `vw_Chat_*` na base da ConsilTool e SELECT livre validado (`SqlSomenteLeitura`). Na Emp_WEB não se criam vistas.
