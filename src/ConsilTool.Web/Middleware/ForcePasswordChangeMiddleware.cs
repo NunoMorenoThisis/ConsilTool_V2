@@ -13,7 +13,7 @@ public class ForcePasswordChangeMiddleware(RequestDelegate next)
             var livre = p.StartsWithSegments("/Conta/MudarPassword", StringComparison.OrdinalIgnoreCase)
                      || p.StartsWithSegments("/Conta/Logout", StringComparison.OrdinalIgnoreCase)
                      || p.StartsWithSegments("/css") || p.StartsWithSegments("/js") || p.StartsWithSegments("/lib") || p.StartsWithSegments("/fonts");
-            if (!livre) { ctx.Response.Redirect("/Conta/MudarPassword"); return; }
+            if (!livre) { ctx.Response.Redirect(ctx.Request.PathBase + "/Conta/MudarPassword"); return; }   // PathBase: a app pode estar numa sub-aplicação do IIS (ex.: /ConsilTool)
         }
         await next(ctx);
     }
