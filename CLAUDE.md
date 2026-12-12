@@ -43,6 +43,7 @@ Solução `ConsilTool.slnx` (.NET 10, ASP.NET Core MVC), em camadas:
 - Compilar e testar: `dotnet build ConsilTool.slnx` e `dotnet test tests/ConsilTool.Tests`.
 - Correr: em `src/ConsilTool.Web`, `dotnet run --launch-profile http` (http://localhost:5034) ou `dotnet watch run`. A app aplica as migrações e cria o admin ao arrancar.
 - Nova migração: `dotnet ef migrations add <Nome> -p src/ConsilTool.Infrastructure -s src/ConsilTool.Web` (ferramenta local `dotnet-tools.json`, versão 10.0.x).
+- Publicar (`dotnet publish src/ConsilTool.Web -c Release -o C:\publish`): a saída é sempre `C:\publish`, nunca dentro do projeto (a pasta `src/ConsilTool.Web/publish` antiga seria incluída como conteúdo). Indicar ao utilizador os ficheiros a atualizar no servidor (normalmente só as DLLs `ConsilTool.*.dll`; nunca `appsettings*.json` nem `web.config`). Decisão do utilizador em 2026-12-12.
 - Se o build falhar com MSB3021/MSB3027 (ficheiro bloqueado), a app ainda está a correr: pará-la primeiro.
 
 ## Configuração e segredos
