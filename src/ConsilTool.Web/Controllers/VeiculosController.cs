@@ -13,9 +13,9 @@ namespace ConsilTool.Web.Controllers;
 [Authorize(Policy = "Opcao.Veiculos")]   // bloqueio também no servidor, não só no menu
 public class VeiculosController(VeiculoService svc, IEmpWebReader emp, IAuditService audit, IExcelWriter xlsx, IOptions<VeiculoOptions> opts) : Controller
 {
-    public async Task<IActionResult> Index(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado, int pagina = 1)
+    public async Task<IActionResult> Index(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado, int pagina = 1, int? tamanho = null)
     {
-        var p = await svc.ListarAsync(new VeiculoFiltro(texto, estado, origem, importado), Math.Max(1, pagina), 25);
+        var p = await svc.ListarAsync(new VeiculoFiltro(texto, estado, origem, importado), Math.Max(1, pagina), PaginacaoVm.Normalizar(tamanho));
         return View(new VeiculoListaVm { Pagina = p, Texto = texto, Estado = estado, Origem = origem, Importado = importado });
     }
 

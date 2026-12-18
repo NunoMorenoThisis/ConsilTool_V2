@@ -18,13 +18,13 @@ namespace ConsilTool.Web.Controllers;
 public class ValidacaoController(VeiculoService veiculos, ValidacaoService validacao, ResolucaoService resolucao, EnvioFaturacaoService envio,
     IImportacaoErroRepository erros, IEmpWebReader emp, IExcelWriter xlsx, IAuditService audit, IOptions<VeiculoOptions> vo) : Controller
 {
-    public async Task<IActionResult> Index(EscopoValidacao escopo = EscopoValidacao.PorImportar, string? texto = null, string? lote = null, bool? comErro = null, int pagina = 1)
+    public async Task<IActionResult> Index(EscopoValidacao escopo = EscopoValidacao.PorImportar, string? texto = null, string? lote = null, bool? comErro = null, int pagina = 1, int? tamanho = null)
     {
         var c = await veiculos.ContagensAsync();
         int N(EstadoVeiculo e) => c.GetValueOrDefault(e);
         return View(new ValidacaoVm
         {
-            Pagina = await veiculos.ListarValidacaoAsync(new ValidacaoFiltro(escopo, texto, lote, comErro), Math.Max(1, pagina), 50),
+            Pagina = await veiculos.ListarValidacaoAsync(new ValidacaoFiltro(escopo, texto, lote, comErro), Math.Max(1, pagina), PaginacaoVm.Normalizar(tamanho)),
             Escopo = escopo, Texto = texto, Lote = lote, ComErro = comErro,
             PorImportar = N(EstadoVeiculo.PorValidar) + N(EstadoVeiculo.Validado) + N(EstadoVeiculo.ComErro),
             Importados = N(EstadoVeiculo.Importado), Rejeitados = N(EstadoVeiculo.Rejeitado),

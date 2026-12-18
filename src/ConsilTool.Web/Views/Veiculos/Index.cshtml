@@ -39,12 +39,5 @@
   }
   @if (!p.Itens.Any()) { <tr><td colspan="12" class="text-center text-muted">Sem veículos.</td></tr> }
   </tbody></table></div>
-@if (p.TotalPaginas > 1)
-{
-  <nav><ul class="pagination pagination-sm">
-    @for (var i = 1; i <= p.TotalPaginas; i++)
-    {
-      <li class="page-item @(i == p.Pagina ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-pagina="@i" asp-route-texto="@Model.Texto" asp-route-estado="@Model.Estado" asp-route-origem="@Model.Origem" asp-route-importado="@Model.Importado">@i</a></li>
-    }
-  </ul></nav>
-}
+@{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, new() { ["texto"] = Model.Texto, ["estado"] = Model.Estado?.ToString(), ["origem"] = Model.Origem?.ToString(), ["importado"] = Model.Importado?.ToString() }); }
+<partial name="_Paginacao" model="pag" />

@@ -134,3 +134,12 @@ public class ReporPasswordVm
     public string? Confirmar { get; set; }
     public bool ObrigarMudar { get; set; } = true;               // por omissão o utilizador muda-a no próximo login
 }
+
+/// <summary>Dados da barra de paginação partilhada: página, tamanho (10/20/50) e os filtros a manter nos links.</summary>
+public record PaginacaoVm(int Pagina, int TotalPaginas, int Total, int Tamanho, Dictionary<string, string?> Rota)
+{
+    public static readonly int[] Tamanhos = [10, 20, 50];
+    public const int Omissao = 20;
+    /// <summary>Só aceita 10, 20 ou 50; qualquer outro valor usa 20.</summary>
+    public static int Normalizar(int? t) => t is 10 or 20 or 50 ? t.Value : Omissao;
+}

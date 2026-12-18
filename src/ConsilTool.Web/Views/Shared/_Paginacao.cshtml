@@ -1,0 +1,22 @@
+@model PaginacaoVm
+@* Barra de paginação: escolha de linhas por página (10/20/50) e ligações às páginas, mantendo os filtros *@
+@{
+    // Valores de rota de uma página: filtros + tamanho + página
+    Dictionary<string, string?> Rota(int pagina) => new(Model.Rota) { ["tamanho"] = Model.Tamanho.ToString(), ["pagina"] = pagina.ToString() };
+}
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <form method="get" class="d-flex align-items-center gap-2">
+    @foreach (var kv in Model.Rota.Where(k => !string.IsNullOrEmpty(k.Value))) { <input type="hidden" name="@kv.Key" value="@kv.Value" /> }
+    <label class="small mb-0">Linhas por página</label>
+    <select name="tamanho" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+      @foreach (var t in PaginacaoVm.Tamanhos) { <option value="@t" selected="@(t == Model.Tamanho)">@t</option> }
+    </select>
+    <span class="small text-muted">@Model.Total registos</span>
+  </form>
+  @if (Model.TotalPaginas > 1)
+  {
+    <nav><ul class="pagination pagination-sm mb-0">
+      @for (var i = 1; i <= Model.TotalPaginas; i++) { <li class="page-item @(i == Model.Pagina ? "active" : "")"><a class="page-link" asp-action="Index" asp-all-route-data="@Rota(i)">@i</a></li> }
+    </ul></nav>
+  }
+</div>

@@ -70,12 +70,8 @@
   }
   @if (!p.Itens.Any()) { <tr><td colspan="14" class="text-center text-muted">Sem veículos neste filtro.</td></tr> }
   </tbody></table></div>
-@if (p.TotalPaginas > 1)
-{
-  <nav><ul class="pagination pagination-sm">
-    @for (var i = 1; i <= p.TotalPaginas; i++) { <li class="page-item @(i == p.Pagina ? "active" : "")"><a class="page-link" asp-action="Index" asp-route-pagina="@i" asp-route-escopo="@Model.Escopo" asp-route-texto="@Model.Texto" asp-route-comErro="@Model.ComErro">@i</a></li> }
-  </ul></nav>
-}
+@{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, new() { ["escopo"] = Model.Escopo.ToString(), ["texto"] = Model.Texto, ["lote"] = Model.Lote, ["comErro"] = Model.ComErro?.ToString() }); }
+<partial name="_Paginacao" model="pag" />
 
 @* Modal de resolução de marca/modelo: cascata (a marca limita os modelos) e pesquisa *@
 <div class="modal fade" id="modalRes" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
