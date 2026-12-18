@@ -11,7 +11,7 @@
       <table class="table table-sm"><thead><tr><th>Linha</th><th>VIN</th><th>Motivo</th></tr></thead><tbody>
       @foreach (var e in r.Erros) { <tr><td>@e.Linha</td><td class="vin-input">@e.Vin</td><td>@e.Mensagem</td></tr> }
       </tbody></table>
-      <div class="small text-muted">As linhas com erro não foram gravadas; as válidas seguiram para staging.</div>
+      <div class="small text-muted">As linhas com erro não foram gravadas; as válidas seguiram para validação.</div>
     }
   </div>
 }
