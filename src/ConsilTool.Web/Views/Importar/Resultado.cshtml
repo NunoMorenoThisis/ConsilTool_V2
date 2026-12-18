@@ -1,6 +1,6 @@
 @model ImportacaoResultadoVm
 @{ ViewData["Title"] = "Resultado da importação"; }
-<h1 class="h4 mb-3">Resultado: passaram para staging <b>@Model.TotalInseridas</b></h1>
+<h1 class="h4 mb-3">Resultado: passaram para validação <b>@Model.TotalInseridas</b></h1>
 @foreach (var r in Model.Resumos)
 {
   <div class="ct-cartao mb-3">
