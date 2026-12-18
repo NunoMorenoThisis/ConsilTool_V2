@@ -15,7 +15,7 @@
         <ul id="lista" class="small mb-2"></ul>
         <div id="erroFicheiros" class="text-danger small mb-2"></div>
         <label class="form-label">Tipo de importação (só para PDFs; no Excel o tipo vem da coluna Cliente)</label>
-        <select name="tipoLote" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
+        <select name="tipoLote" autocomplete="off" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
         <button class="btn btn-ct" id="enviar" type="submit" disabled>Importar ficheiros</button>
       </form>
     </div>
@@ -26,7 +26,7 @@
       <form method="post" asp-action="Texto">
         <textarea name="texto" class="form-control mb-2" rows="9" placeholder="Cole aqui a lista de veículos (uma por linha, com a marca, o modelo, o VIN e a matrícula)">@Model.Texto</textarea>
         <label class="form-label">Tipo de importação</label>
-        <select name="tipoLote" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
+        <select name="tipoLote" autocomplete="off" class="form-select form-select-sm mb-2" style="max-width:14rem"><option value="">— escolher depois —</option>@foreach (var t in Model.Tipos) { <option>@t</option> }</select>
         <button class="btn btn-ct" type="submit">Interpretar texto (IA)</button>
       </form>
     </div>
