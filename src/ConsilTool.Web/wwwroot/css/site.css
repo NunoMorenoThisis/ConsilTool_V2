@@ -34,3 +34,8 @@ body { background: var(--cor-fundo); color: var(--cor-texto); }
 .tabela-valid input.cell-edit { min-width: 7rem; }
 .tabela-valid td.col-vin input { min-width: 12rem; font-family: Consolas, monospace; text-transform: uppercase; }
 .cmp-Existe { color: var(--cor-estado-validado); } .cmp-Parcial { color: var(--cor-estado-rejeitado); } .cmp-NaoExiste { color: var(--cor-estado-erro); }
+
+/* Paginação com a cor dos botões de importar (--cor-destaque) */
+.pagination { --bs-pagination-color: var(--cor-destaque); --bs-pagination-hover-color: var(--cor-destaque); --bs-pagination-focus-color: var(--cor-destaque);
+  --bs-pagination-active-bg: var(--cor-destaque); --bs-pagination-active-border-color: var(--cor-destaque); --bs-pagination-active-color: #fff;
+  --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(193, 85, 0, .25); }

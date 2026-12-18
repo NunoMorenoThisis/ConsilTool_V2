@@ -1,7 +1,6 @@
 @model ImportarVm
 @{ ViewData["Title"] = "Importar"; }
 <h1 class="h4 mb-3">Importar veículos</h1>
-<p class="text-muted">Tudo o que importar fica primeiro em <b>staging</b>, para revisão e validação. Nada vai para a faturação sem passar pelo ecrã de validação.</p>
 @if (!string.IsNullOrEmpty(Model.Erro)) { <div class="alert alert-danger">@Model.Erro</div> }
 
 <div class="row g-3">
