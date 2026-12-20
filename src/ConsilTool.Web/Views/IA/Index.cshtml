@@ -3,7 +3,7 @@
 @Html.AntiForgeryToken()
 <div class="d-flex justify-content-between align-items-center mb-2">
   <h1 class="h4 mb-0">Inteligência Artificial</h1>
-  <button class="btn btn-sm btn-outline-secondary" id="nova" type="button">Nova conversa</button>
+  <button class="btn btn-sm btn-outline-secondary" id="nova" type="button"><i class="bi bi-arrow-repeat"></i> Nova conversa</button>
 </div>
 <p class="text-muted small">Faça perguntas em linguagem natural sobre os veículos, as importações e a faturação. A IA <b>só consulta</b> dados (ligações só de leitura) e nunca altera nada.</p>
 @if (!Model.Any())
@@ -23,7 +23,7 @@ else if (!Model.Any(f => f.Contains("faturacao") || f.Contains("numeradores") ||
   </div>
   <form id="form" class="d-flex gap-2">
     <textarea id="pergunta" class="form-control" rows="2" maxlength="1000" placeholder="Escreva a sua pergunta…" @(Model.Any() ? "" : "disabled")></textarea>
-    <button class="btn btn-ct align-self-stretch" id="enviar" @(Model.Any() ? "" : "disabled")>Perguntar</button>
+    <button class="btn btn-ct align-self-stretch" id="enviar" aria-label="Enviar pergunta" @(Model.Any() ? "" : "disabled")><i class="bi bi-send"></i> Perguntar</button>
   </form>
 </div>
 

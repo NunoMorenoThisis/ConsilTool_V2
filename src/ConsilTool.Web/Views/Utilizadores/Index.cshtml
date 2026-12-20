@@ -1,15 +1,15 @@
 @model List<UtilizadorLinha>
 @{ ViewData["Title"] = "Utilizadores"; }
-<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Utilizadores</h1><a class="btn btn-ct" asp-action="Criar">Novo utilizador</a></div>
-<table class="table table-sm table-ct align-middle"><thead><tr><th>Utilizador</th><th>Nome</th><th>Perfil</th><th>Estado</th><th></th></tr></thead><tbody>
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Utilizadores</h1><a class="btn btn-sm btn-ct" asp-action="Criar"><i class="bi bi-person-plus"></i> Novo utilizador</a></div>
+<div class="table-responsive"><table class="table table-sm table-striped table-hover table-ct align-middle"><thead><tr><th>Utilizador</th><th>Nome</th><th>Perfil</th><th>Estado</th><th></th></tr></thead><tbody>
 @foreach (var u in Model)
 {
   <tr><td>@u.UserName</td><td>@u.Nome</td><td>@u.Perfil</td>
-    <td>@(u.Ativo ? (u.Bloqueado ? "Bloqueado" : "Ativo") : "Desativado")</td>
+    <td><span class="badge @(u.Ativo ? (u.Bloqueado ? "text-bg-warning" : "text-bg-success") : "text-bg-secondary")">@(u.Ativo ? (u.Bloqueado ? "Bloqueado" : "Ativo") : "Desativado")</span></td>
     <td class="text-nowrap">
-      <a class="btn btn-sm btn-outline-dark" asp-action="Editar" asp-route-id="@u.Id">Editar</a>
-      <form asp-action="Estado" method="post" class="d-inline"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="ativar" value="@((!u.Ativo).ToString().ToLower())" />
-        <button class="btn btn-sm btn-outline-secondary">@(u.Ativo ? "Desativar" : "Ativar")</button></form>
-      <a class="btn btn-sm btn-outline-secondary" asp-action="Repor" asp-route-id="@u.Id">Alterar palavra-passe</a>
+      <a class="btn btn-sm btn-outline-dark btn-icone" asp-action="Editar" asp-route-id="@u.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></a>
+      <form asp-action="Estado" method="post" class="d-inline" data-confirmar="@(u.Ativo ? $"Desativar o utilizador {u.UserName}? Deixa de poder entrar na aplicação." : $"Ativar o utilizador {u.UserName}?")"><input type="hidden" name="id" value="@u.Id" /><input type="hidden" name="ativar" value="@((!u.Ativo).ToString().ToLower())" />
+        <button class="btn btn-sm btn-outline-secondary btn-icone" title="@(u.Ativo ? "Desativar" : "Ativar")" aria-label="@(u.Ativo ? "Desativar" : "Ativar")"><i class="bi @(u.Ativo ? "bi-person-slash" : "bi-person-check")"></i></button></form>
+      <a class="btn btn-sm btn-outline-secondary btn-icone" asp-action="Repor" asp-route-id="@u.Id" title="Alterar palavra-passe" aria-label="Alterar palavra-passe"><i class="bi bi-key"></i></a>
     </td></tr>
-}</tbody></table>
+}</tbody></table></div>

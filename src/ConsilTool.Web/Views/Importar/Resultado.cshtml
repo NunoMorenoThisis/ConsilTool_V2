@@ -4,7 +4,7 @@
 @foreach (var r in Model.Resumos)
 {
   <div class="ct-cartao mb-3">
-    <h2 class="h6">@r.Origem: @r.Inseridas inseridas, @r.Erros.Count com erro</h2>
+    <div class="ct-cartao-topo"><span>@r.Origem</span><span><span class="badge text-bg-success">@r.Inseridas inseridas</span> <span class="badge @(r.Erros.Count > 0 ? "text-bg-danger" : "text-bg-secondary")">@r.Erros.Count com erro</span></span></div>
     @foreach (var a in r.Avisos) { <div class="alert alert-warning py-1 small">@a</div> }
     @if (r.Erros.Any())
     {
@@ -15,5 +15,5 @@
     }
   </div>
 }
-<a class="btn btn-ct" asp-controller="Validacao" asp-action="Index">Ir para a validação</a>
-<a class="btn btn-outline-secondary" asp-action="Index">Importar mais</a>
+<a class="btn btn-ct" asp-controller="Validacao" asp-action="Index"><i class="bi bi-check2-square"></i> Ir para a validação</a>
+<a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-plus-lg"></i> Importar mais</a>
