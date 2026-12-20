@@ -1,48 +1,77 @@
 @model VeiculoFormVm
 @{ ViewData["Title"] = Model.Id is null ? "Novo veículo" : "Editar veículo"; }
-<div class="ct-cartao" style="max-width:48rem">
-  <h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<div class="ct-cartao" style="max-width:52rem">
+  <div class="ct-cartao-topo"><span><i class="bi @(Model.Id is null ? "bi-plus-circle" : "bi-pencil-square") me-1"></i>@ViewData["Title"]</span></div>
   <form method="post" asp-action="@(Model.Id is null ? "Criar" : "Editar")" asp-route-id="@Model.Id">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+    @* Grupo 1: identificação (o que distingue o veículo na faturação) *@
+    <h2 class="ct-secao">Identificação</h2>
     <div class="row g-3">
-      <div class="col-md-6"><label asp-for="Vin" class="form-label"></label><input asp-for="Vin" class="form-control vin-input" maxlength="17" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" /><span asp-validation-for="Vin" class="text-danger"></span></div>
-      <div class="col-md-6"><label asp-for="Matricula" class="form-label"></label><input asp-for="Matricula" class="form-control" />
-        <span asp-validation-for="Matricula" class="text-danger"></span>
+      <div class="col-md-6"><label asp-for="Vin" class="form-label"></label>
+        <input asp-for="Vin" class="form-control vin-input" maxlength="17" autocomplete="off" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" />
+        <span asp-validation-for="Vin"></span>
+        <div class="form-text">17 caracteres, letras e números, sem espaços.</div></div>
+      <div class="col-md-6"><label asp-for="Matricula" class="form-label"></label><input asp-for="Matricula" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Matricula"></span>
         <div class="form-text">Com mais de 6 caracteres (sem hífenes/espaços) é substituída pelos últimos 6 do VIN.@if (!string.IsNullOrEmpty(Model.MatriculaAnterior)) { <text> Matrícula original: <b>@Model.MatriculaAnterior</b>.</text> }</div></div>
+    </div>
+
+    @* Grupo 2: dados do veículo *@
+    <h2 class="ct-secao">Veículo</h2>
+    <div class="row g-3">
       <div class="col-md-6"><label asp-for="CodMarca" class="form-label"></label>
-        <input type="search" id="filtroMarca" class="form-control form-control-sm mb-1" placeholder="Filtrar marcas…" />
-        <select asp-for="CodMarca" class="form-select" id="marca" size="1"><option value="">— escolha —</option>
+        <select asp-for="CodMarca" class="form-select" id="marca"><option value="">— escolha —</option>
           @foreach (var m in Model.Marcas) { <option value="@m.Codigo" selected="@(m.Codigo == Model.CodMarca)">@m.Descricao</option> }</select>
-        <span asp-validation-for="CodMarca" class="text-danger"></span></div>
+        <span asp-validation-for="CodMarca"></span>
+        <div class="form-text">Escreva para pesquisar na lista.</div></div>
       <div class="col-md-6"><label asp-for="CodModelo" class="form-label"></label>
-        <input type="search" id="filtroModelo" class="form-control form-control-sm mb-1" placeholder="Filtrar modelos…" />
         <select asp-for="CodModelo" class="form-select" id="modelo"><option value="">— escolha a marca —</option>
           @foreach (var m in Model.Modelos) { <option value="@m.Codigo" selected="@(m.Codigo == Model.CodModelo)">@m.Descricao</option> }</select>
-        <span asp-validation-for="CodModelo" class="text-danger"></span></div>
-      <div class="col-md-3"><label asp-for="Km" class="form-label"></label><input asp-for="Km" class="form-control" type="number" min="0" /><span asp-validation-for="Km" class="text-danger"></span></div>
+        <span asp-validation-for="CodModelo"></span>
+        <div class="form-text">Só aparecem os modelos da marca escolhida.</div></div>
+      <div class="col-md-3"><label asp-for="Km" class="form-label"></label>
+        <div class="input-group"><input asp-for="Km" class="form-control" type="number" min="0" /><span class="input-group-text">km</span></div>
+        <span asp-validation-for="Km"></span></div>
       <div class="col-md-3"><label asp-for="TipoImport" class="form-label"></label>
-        <select asp-for="TipoImport" class="form-select"><option value="">— escolha —</option>
+        <select asp-for="TipoImport" class="form-select" id="tipo"><option value="">— escolha —</option>
           @foreach (var t in Model.Tipos) { <option value="@t" selected="@(t == Model.TipoImport)">@t</option> }</select>
-        <span asp-validation-for="TipoImport" class="text-danger"></span></div>
-      <div class="col-12"><label asp-for="Observacoes" class="form-label"></label><textarea asp-for="Observacoes" class="form-control" rows="2" maxlength="@Model.ObservacoesMax"></textarea><span asp-validation-for="Observacoes" class="text-danger"></span></div>
+        <span asp-validation-for="TipoImport"></span></div>
     </div>
-    <div class="mt-3"><button class="btn btn-ct" type="submit">Guardar</button> <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a></div>
+
+    @* Grupo 3: notas livres *@
+    <h2 class="ct-secao">Notas</h2>
+    <div class="row g-3">
+      <div class="col-12"><label asp-for="Observacoes" class="form-label"></label>
+        <textarea asp-for="Observacoes" class="form-control" rows="2" maxlength="@Model.ObservacoesMax"></textarea>
+        <span asp-validation-for="Observacoes"></span>
+        <div class="form-text">Opcional. Máximo de @Model.ObservacoesMax caracteres.</div></div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-ct" type="submit"><i class="bi bi-check-lg"></i> Guardar</button> <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a></div>
   </form>
 </div>
 @section Scripts {
   <partial name="_ValidationScriptsPartial" />
   <script>
-    // Filtra as opções de um select pelo texto escrito
-    function filtrar(inp, sel) { inp.addEventListener('input', () => { const t = inp.value.toLowerCase();
-      [...sel.options].forEach((o, i) => o.hidden = i > 0 && !o.text.toLowerCase().includes(t)); }); }
+    // Selects com pesquisa (Tom Select)
     const marca = document.getElementById('marca'), modelo = document.getElementById('modelo');
-    filtrar(document.getElementById('filtroMarca'), marca); filtrar(document.getElementById('filtroModelo'), modelo);
-    // Cascata: a marca limita os modelos
+    const tsMarca = ctSelectPesquisa(marca), tsModelo = ctSelectPesquisa(modelo), tsTipo = ctSelectPesquisa(document.getElementById('tipo'));
+    // Cascata: a marca limita os modelos (pedido ao servidor, como antes)
     marca.addEventListener('change', async () => {
-      modelo.innerHTML = '<option value="">— escolha —</option>';
+      tsModelo.clear(true); tsModelo.clearOptions();
+      tsModelo.addOption({ value: '', text: '— escolha —' });
       if (!marca.value) return;
-      const r = await fetch('@Url.Action("Modelos", "Veiculos")?marca=' + encodeURIComponent(marca.value));
-      (await r.json()).forEach(m => modelo.add(new Option(m.descricao, m.codigo)));
+      tsModelo.lock();                                                     // evita escolher enquanto carrega
+      try {
+        const r = await fetch('@Url.Action("Modelos", "Veiculos")?marca=' + encodeURIComponent(marca.value));
+        if (!r.ok) throw new Error();
+        (await r.json()).forEach(m => tsModelo.addOption({ value: m.codigo, text: m.descricao }));
+        tsModelo.refreshOptions(false);
+      } catch { ctToast('Não foi possível carregar os modelos. Tente novamente.', 'erro'); }
+      tsModelo.unlock();
     });
+    @* Se o servidor recusou a gravação, avisa com um toast além das mensagens junto aos campos *@
+    @if (!ViewData.ModelState.IsValid) { <text>ctToast('Não foi possível guardar. Corrija os campos assinalados.', 'erro');</text> }
   </script>
 }
