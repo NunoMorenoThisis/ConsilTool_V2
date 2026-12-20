@@ -37,6 +37,8 @@ public class VeiculoService(IVeiculoRepository repo, IEmpWebReader emp, IAuditSe
     public Task<PaginaResultado<Veiculo>> ListarAsync(VeiculoFiltro f, int pagina, int tamanho, CancellationToken ct = default)
         => repo.ListarAsync(f, pagina, tamanho, ct);
 
+    public Task<(List<string> Marcas, List<string> Modelos)> OpcoesFiltroAsync(string? marca, CancellationToken ct = default) => repo.OpcoesFiltroAsync(marca, ct);
+
     public Task<Veiculo?> ObterAsync(int id, CancellationToken ct = default) => repo.ObterAsync(id, ct);
     public Task<PaginaResultado<Veiculo>> ListarValidacaoAsync(ValidacaoFiltro f, int pagina, int tamanho, CancellationToken ct = default) => repo.ListarValidacaoAsync(f, pagina, tamanho, ct);
     public IAsyncEnumerable<Veiculo> StreamAsync(VeiculoFiltro f) => repo.StreamAsync(f);

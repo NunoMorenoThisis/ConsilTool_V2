@@ -1,43 +1,92 @@
 @model VeiculoListaVm
-@{ ViewData["Title"] = "Veículos"; var p = Model.Pagina; }
+@{
+  ViewData["Title"] = "Veículos"; var p = Model.Pagina;
+  var filtrado = !string.IsNullOrWhiteSpace(Model.Texto) || Model.Estado != null || Model.Origem != null || Model.Importado != null || !string.IsNullOrEmpty(Model.Marca) || !string.IsNullOrEmpty(Model.Modelo);
+  // Rota comum (filtros + ordenação): usada nos cabeçalhos ordenáveis e na paginação
+  Dictionary<string, string?> Filtros() => new() { ["texto"] = Model.Texto, ["estado"] = Model.Estado?.ToString(), ["origem"] = Model.Origem?.ToString(), ["importado"] = Model.Importado?.ToString(),
+      ["marca"] = Model.Marca, ["modelo"] = Model.Modelo, ["ordem"] = Model.Ordem, ["desc"] = Model.Desc.ToString() };
+}
+@* Cabeçalho ordenável: clicar alterna asc/desc na coluna (a ordenação é feita no servidor, em todas as páginas) *@
+@functions {
+  public Microsoft.AspNetCore.Html.IHtmlContent Ordenavel(string coluna, string titulo, VeiculoListaVm m, Dictionary<string, string?> rota)
+  {
+    var ativa = m.Ordem == coluna; var desc = ativa ? !m.Desc : false;
+    var r = new Dictionary<string, string?>(rota) { ["ordem"] = coluna, ["desc"] = desc.ToString(), ["tamanho"] = m.Pagina.TamanhoPagina.ToString() };
+    var query = string.Join("&", r.Where(k => !string.IsNullOrEmpty(k.Value)).Select(k => $"{k.Key}={Uri.EscapeDataString(k.Value!)}"));
+    var icone = ativa ? (m.Desc ? "bi-sort-down" : "bi-sort-up") : "bi-chevron-expand text-muted";
+    return new Microsoft.AspNetCore.Html.HtmlString($"<a class=\"ordem\" href=\"?{query}\">{System.Net.WebUtility.HtmlEncode(titulo)} <i class=\"bi {icone}\"></i></a>");
+  }
+}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0">Veículos <small class="text-muted">(@p.Total)</small></h1>
-  <a class="btn btn-ct" asp-action="Criar">Novo veículo</a>
+  <h1 class="h4 mb-0">Veículos <span class="badge text-bg-secondary align-middle">@p.Total</span></h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-dark" asp-action="Exportar" asp-route-texto="@Model.Texto" asp-route-estado="@Model.Estado" asp-route-origem="@Model.Origem" asp-route-importado="@Model.Importado" asp-route-marca="@Model.Marca" asp-route-modelo="@Model.Modelo"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+    <a class="btn btn-sm btn-ct" asp-action="Criar"><i class="bi bi-plus-lg"></i> Novo veículo</a>
+  </div>
 </div>
-<form method="get" class="ct-cartao mb-3 row g-2 align-items-end">
-  <div class="col-md-3"><label class="form-label">Pesquisa</label><input name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="VIN, matrícula, marca, modelo" /></div>
-  <div class="col-md-2"><label class="form-label">Estado</label>
-    <select name="estado" class="form-select form-select-sm"><option value="">Todos</option>
-    @foreach (var e in Enum.GetValues<EstadoVeiculo>()) { <option value="@e" selected="@(Model.Estado == e)">@e</option> }</select></div>
-  <div class="col-md-2"><label class="form-label">Origem</label>
-    <select name="origem" class="form-select form-select-sm"><option value="">Todas</option>
-    @foreach (var o in Enum.GetValues<OrigemImportacao>()) { <option value="@o" selected="@(Model.Origem == o)">@o</option> }</select></div>
-  <div class="col-md-2"><label class="form-label">Faturação</label>
-    <select name="importado" class="form-select form-select-sm"><option value="">Todos</option>
-    <option value="true" selected="@(Model.Importado == true)">Já enviados</option><option value="false" selected="@(Model.Importado == false)">Por enviar</option></select></div>
-  <div class="col-md-3"><button class="btn btn-sm btn-ct">Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index">Limpar</a>
-    <a class="btn btn-sm btn-outline-dark" asp-action="Exportar" asp-route-texto="@Model.Texto" asp-route-estado="@Model.Estado" asp-route-origem="@Model.Origem" asp-route-importado="@Model.Importado">Exportar Excel</a></div>
+
+@* Filtros: ficam abertos quando há algum ativo; Tom Select dá pesquisa nas listas *@
+<form method="get" id="filtros" class="ct-cartao mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4 col-xl-3"><label class="form-label" for="f-texto">Pesquisa</label>
+      <input id="f-texto" name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="VIN, matrícula, marca, modelo" /></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label" for="f-marca">Marca</label>
+      <select id="f-marca" name="marca" class="form-select form-select-sm" data-pesquisa><option value="">Todas</option>
+      @foreach (var m in Model.Marcas) { <option value="@m" selected="@(m == Model.Marca)">@m</option> }</select></div>
+    <div class="col-6 col-md-4 col-xl-2"><label class="form-label" for="f-modelo">Modelo</label>
+      <select id="f-modelo" name="modelo" class="form-select form-select-sm" data-pesquisa><option value="">Todos</option>
+      @foreach (var m in Model.Modelos) { <option value="@m" selected="@(m == Model.Modelo)">@m</option> }</select></div>
+    <div class="col-6 col-md-3 col-xl-1"><label class="form-label" for="f-estado">Estado</label>
+      <select id="f-estado" name="estado" class="form-select form-select-sm"><option value="">Todos</option>
+      @foreach (var e in Enum.GetValues<EstadoVeiculo>()) { <option value="@e" selected="@(Model.Estado == e)">@e</option> }</select></div>
+    <div class="col-6 col-md-3 col-xl-1"><label class="form-label" for="f-origem">Origem</label>
+      <select id="f-origem" name="origem" class="form-select form-select-sm"><option value="">Todas</option>
+      @foreach (var o in Enum.GetValues<OrigemImportacao>()) { <option value="@o" selected="@(Model.Origem == o)">@o</option> }</select></div>
+    <div class="col-6 col-md-3 col-xl-1"><label class="form-label" for="f-imp">Faturação</label>
+      <select id="f-imp" name="importado" class="form-select form-select-sm"><option value="">Todos</option>
+      <option value="true" selected="@(Model.Importado == true)">Já enviados</option><option value="false" selected="@(Model.Importado == false)">Por enviar</option></select></div>
+    <div class="col-6 col-md-3 col-xl-2 d-flex gap-1">
+      <button class="btn btn-sm btn-ct"><i class="bi bi-funnel"></i> Filtrar</button>
+      @if (filtrado) { <a class="btn btn-sm btn-outline-secondary" asp-action="Index" title="Limpar filtros"><i class="bi bi-x-lg"></i> Limpar</a> }
+    </div>
+  </div>
+  <input type="hidden" name="ordem" value="@Model.Ordem" /><input type="hidden" name="desc" value="@Model.Desc" /><input type="hidden" name="tamanho" value="@p.TamanhoPagina" />
 </form>
-<div class="table-responsive"><table class="table table-sm table-striped table-ct align-middle">
-  <thead><tr><th>VIN</th><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Km</th><th>Tipo</th><th>Estado</th><th>Origem</th><th>Inserido</th><th>Na faturação</th><th>Observações</th><th></th></tr></thead>
+
+<div class="table-responsive"><table class="table table-sm table-striped table-hover table-ct align-middle mb-3">
+  <thead><tr>
+    <th>@Ordenavel("vin", "VIN", Model, Filtros())</th><th>@Ordenavel("matricula", "Matrícula", Model, Filtros())</th><th>@Ordenavel("marca", "Marca", Model, Filtros())</th>
+    <th>@Ordenavel("modelo", "Modelo", Model, Filtros())</th><th class="text-end">@Ordenavel("km", "Km", Model, Filtros())</th><th>@Ordenavel("tipo", "Tipo", Model, Filtros())</th>
+    <th>@Ordenavel("estado", "Estado", Model, Filtros())</th><th>@Ordenavel("origem", "Origem", Model, Filtros())</th><th>@Ordenavel("inserido", "Inserido", Model, Filtros())</th>
+    <th>@Ordenavel("faturacao", "Na faturação", Model, Filtros())</th><th>Observações</th><th class="text-end">Ações</th></tr></thead>
   <tbody>
   @foreach (var v in p.Itens)
   {
     <tr>
-      <td class="vin-input">@v.Vin</td><td>@v.Matricula</td><td>@(v.DescMarca ?? v.MarcaTexto)</td><td>@(v.DescModelo ?? v.ModeloTexto)</td><td>@v.Km</td><td>@v.TipoImport</td>
+      <td class="vin-input">@v.Vin</td><td>@v.Matricula</td><td>@(v.DescMarca ?? v.MarcaTexto)</td><td>@(v.DescModelo ?? v.ModeloTexto)</td><td class="text-end">@v.Km.ToString("N0")</td><td>@v.TipoImport</td>
       <td><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger">@v.MensagemErro</div> }</td>
-      <td>@v.Origem</td><td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td><td>@v.Observacoes</td>
-      <td class="text-nowrap">
-        <a class="btn btn-sm btn-outline-secondary" asp-action="Historico" asp-route-id="@v.Id">Histórico</a>
+      <td>@v.Origem</td><td class="text-nowrap">@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td class="text-nowrap">@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td><td>@v.Observacoes</td>
+      <td class="text-nowrap text-end">
+        @* Ações por linha: ver (histórico), editar e apagar; um veículo já enviado só se consulta *@
+        <a class="btn btn-sm btn-outline-secondary btn-icone" asp-action="Historico" asp-route-id="@v.Id" title="Ver histórico" aria-label="Ver histórico"><i class="bi bi-eye"></i></a>
         @if (v.Estado != EstadoVeiculo.Importado)
         {
-          <a class="btn btn-sm btn-outline-dark" asp-action="Editar" asp-route-id="@v.Id">Editar</a>
-          <form asp-action="Apagar" asp-route-id="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Apagar o veículo @v.Vin?');"><button class="btn btn-sm btn-outline-danger">Apagar</button></form>
+          <a class="btn btn-sm btn-outline-dark btn-icone" asp-action="Editar" asp-route-id="@v.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></a>
+          <form asp-action="Apagar" asp-route-id="@v.Id" method="post" class="d-inline" data-confirmar="Apagar o veículo @v.Vin? Esta ação não pode ser desfeita.">
+            <button class="btn btn-sm btn-outline-danger btn-icone" title="Apagar" aria-label="Apagar"><i class="bi bi-trash"></i></button></form>
         }
       </td>
     </tr>
   }
-  @if (!p.Itens.Any()) { <tr><td colspan="12" class="text-center text-muted">Sem veículos.</td></tr> }
+  @if (!p.Itens.Any()) { <tr><td colspan="12" class="text-center text-muted py-4"><i class="bi bi-inbox fs-4 d-block"></i>@(filtrado ? "Nenhum veículo corresponde aos filtros." : "Sem veículos.")</td></tr> }
   </tbody></table></div>
-@{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, new() { ["texto"] = Model.Texto, ["estado"] = Model.Estado?.ToString(), ["origem"] = Model.Origem?.ToString(), ["importado"] = Model.Importado?.ToString() }); }
+@{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, Filtros()); }
 <partial name="_Paginacao" model="pag" />
+@section Scripts {
+  <script>
+    // Marca e modelo com pesquisa; ao mudar a marca recarrega-se a lista de modelos (e limpa-se o modelo)
+    const tsMarca = ctSelectPesquisa(document.getElementById('f-marca'), { placeholder: 'Todas' });
+    ctSelectPesquisa(document.getElementById('f-modelo'), { placeholder: 'Todos' });
+    document.getElementById('f-marca').addEventListener('change', () => { document.getElementById('f-modelo').value = ''; document.getElementById('filtros').submit(); });
+  </script>
+}

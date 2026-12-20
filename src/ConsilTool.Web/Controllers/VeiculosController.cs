@@ -13,18 +13,19 @@ namespace ConsilTool.Web.Controllers;
 [Authorize(Policy = "Opcao.Veiculos")]   // bloqueio também no servidor, não só no menu
 public class VeiculosController(VeiculoService svc, IEmpWebReader emp, IAuditService audit, IExcelWriter xlsx, IOptions<VeiculoOptions> opts) : Controller
 {
-    public async Task<IActionResult> Index(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado, int pagina = 1, int? tamanho = null)
+    public async Task<IActionResult> Index(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado, string? marca, string? modelo, string? ordem, bool desc = true, int pagina = 1, int? tamanho = null)
     {
-        var p = await svc.ListarAsync(new VeiculoFiltro(texto, estado, origem, importado), Math.Max(1, pagina), PaginacaoVm.Normalizar(tamanho));
-        return View(new VeiculoListaVm { Pagina = p, Texto = texto, Estado = estado, Origem = origem, Importado = importado });
+        var p = await svc.ListarAsync(new VeiculoFiltro(texto, estado, origem, importado, marca, modelo, ordem, desc), Math.Max(1, pagina), PaginacaoVm.Normalizar(tamanho));
+        var (marcas, modelos) = await svc.OpcoesFiltroAsync(marca);
+        return View(new VeiculoListaVm { Pagina = p, Texto = texto, Estado = estado, Origem = origem, Importado = importado, Marca = marca, Modelo = modelo, Ordem = ordem, Desc = desc, Marcas = marcas, Modelos = modelos });
     }
 
     // Exporta para Excel exatamente o que está filtrado (todas as páginas), em fluxo contínuo; fica em auditoria
     [HttpGet]
-    public async Task<IActionResult> Exportar(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado)
+    public async Task<IActionResult> Exportar(string? texto, EstadoVeiculo? estado, OrigemImportacao? origem, bool? importado, string? marca, string? modelo)
     {
-        await audit.RegistarAsync("ExportacaoExcel", detalhe: $"Veículos; texto={texto}; estado={estado}; origem={origem}; importado={importado}");
-        return await ExportacaoVeiculos.EscreverAsync(this, xlsx, svc.StreamAsync(new VeiculoFiltro(texto, estado, origem, importado)), "veiculos");
+        await audit.RegistarAsync("ExportacaoExcel", detalhe: $"Veículos; texto={texto}; estado={estado}; origem={origem}; importado={importado}; marca={marca}; modelo={modelo}");
+        return await ExportacaoVeiculos.EscreverAsync(this, xlsx, svc.StreamAsync(new VeiculoFiltro(texto, estado, origem, importado, marca, modelo)), "veiculos");
     }
 
     [HttpGet]

@@ -38,6 +38,12 @@ public class VeiculoListaVm
     public EstadoVeiculo? Estado { get; set; }
     public OrigemImportacao? Origem { get; set; }
     public bool? Importado { get; set; }
+    public string? Marca { get; set; }
+    public string? Modelo { get; set; }
+    public string? Ordem { get; set; }                     // coluna de ordenação (lista fechada no repositório)
+    public bool Desc { get; set; } = true;
+    public List<string> Marcas { get; set; } = [];        // opções dos filtros
+    public List<string> Modelos { get; set; } = [];
 }
 
 public class VeiculoFormVm

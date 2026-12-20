@@ -12,8 +12,40 @@ public class VeiculoRepository(ConsilDbContext db) : IVeiculoRepository
     {
         var q = Filtrar(db.Veiculos.AsNoTracking(), f);
         var total = await q.CountAsync(ct);
-        var itens = await q.OrderByDescending(v => v.Id).Skip((pagina - 1) * tamanho).Take(tamanho).ToListAsync(ct);
+        var itens = await Ordenar(q, f).Skip((pagina - 1) * tamanho).Take(tamanho).ToListAsync(ct);
         return new PaginaResultado<Veiculo>(itens, total, pagina, tamanho);
+    }
+
+    // Ordenação por coluna (lista fechada: nunca se usa o texto recebido diretamente); Id como desempate
+    private static IQueryable<Veiculo> Ordenar(IQueryable<Veiculo> q, VeiculoFiltro f)
+    {
+        var o = f.Desc
+            ? (f.Ordem switch
+            {
+                "vin" => q.OrderByDescending(v => v.Vin), "matricula" => q.OrderByDescending(v => v.Matricula),
+                "marca" => q.OrderByDescending(v => v.DescMarca ?? v.MarcaTexto), "modelo" => q.OrderByDescending(v => v.DescModelo ?? v.ModeloTexto),
+                "km" => q.OrderByDescending(v => v.Km), "tipo" => q.OrderByDescending(v => v.TipoImport), "estado" => q.OrderByDescending(v => v.Estado),
+                "origem" => q.OrderByDescending(v => v.Origem), "inserido" => q.OrderByDescending(v => v.CriadoEm), "faturacao" => q.OrderByDescending(v => v.ImportadoEm),
+                _ => q.OrderByDescending(v => v.Id),
+            })
+            : (f.Ordem switch
+            {
+                "vin" => q.OrderBy(v => v.Vin), "matricula" => q.OrderBy(v => v.Matricula),
+                "marca" => q.OrderBy(v => v.DescMarca ?? v.MarcaTexto), "modelo" => q.OrderBy(v => v.DescModelo ?? v.ModeloTexto),
+                "km" => q.OrderBy(v => v.Km), "tipo" => q.OrderBy(v => v.TipoImport), "estado" => q.OrderBy(v => v.Estado),
+                "origem" => q.OrderBy(v => v.Origem), "inserido" => q.OrderBy(v => v.CriadoEm), "faturacao" => q.OrderBy(v => v.ImportadoEm),
+                _ => q.OrderBy(v => v.Id),
+            });
+        return o.ThenByDescending(v => v.Id);
+    }
+
+    public async Task<(List<string> Marcas, List<string> Modelos)> OpcoesFiltroAsync(string? marca, CancellationToken ct = default)
+    {
+        var marcas = await db.Veiculos.AsNoTracking().Where(v => v.DescMarca != null).Select(v => v.DescMarca!).Distinct().OrderBy(x => x).ToListAsync(ct);
+        var qm = db.Veiculos.AsNoTracking().Where(v => v.DescModelo != null);
+        if (!string.IsNullOrEmpty(marca)) qm = qm.Where(v => v.DescMarca == marca);
+        var modelos = await qm.Select(v => v.DescModelo!).Distinct().OrderBy(x => x).ToListAsync(ct);
+        return (marcas, modelos);
     }
 
     // Filtro comum à listagem e à exportação (a exportação leva exatamente o que está filtrado)
@@ -22,6 +54,8 @@ public class VeiculoRepository(ConsilDbContext db) : IVeiculoRepository
         if (!string.IsNullOrWhiteSpace(f.Texto)) q = FiltrarTexto(q, f.Texto);
         if (f.Estado is { } e) q = q.Where(v => v.Estado == e);
         if (f.Origem is { } o) q = q.Where(v => v.Origem == o);
+        if (!string.IsNullOrEmpty(f.Marca)) q = q.Where(v => v.DescMarca == f.Marca);
+        if (!string.IsNullOrEmpty(f.Modelo)) q = q.Where(v => v.DescModelo == f.Modelo);
         if (f.Importado is { } imp) q = q.Where(v => (v.Estado == EstadoVeiculo.Importado) == imp);
         return q;
     }

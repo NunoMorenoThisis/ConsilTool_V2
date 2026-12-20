@@ -31,7 +31,9 @@ public interface IAuditService
     Task RegistarVariosAsync(IEnumerable<AuditEntry> entradas, CancellationToken ct = default);
 }
 
-public record VeiculoFiltro(string? Texto, EstadoVeiculo? Estado, OrigemImportacao? Origem, bool? Importado);
+// Marca/Modelo filtram pela descrição; Ordem (coluna) e Desc só afetam a listagem. Parâmetros novos são opcionais.
+public record VeiculoFiltro(string? Texto, EstadoVeiculo? Estado, OrigemImportacao? Origem, bool? Importado,
+    string? Marca = null, string? Modelo = null, string? Ordem = null, bool Desc = true);
 public record PaginaResultado<T>(IReadOnlyList<T> Itens, int Total, int Pagina, int TamanhoPagina)
 {
     public int TotalPaginas => (int)Math.Ceiling(Total / (double)TamanhoPagina);
@@ -40,6 +42,8 @@ public record PaginaResultado<T>(IReadOnlyList<T> Itens, int Total, int Pagina, 
 public interface IVeiculoRepository
 {
     Task<PaginaResultado<Veiculo>> ListarAsync(VeiculoFiltro f, int pagina, int tamanho, CancellationToken ct = default);
+    /// <summary>Marcas e modelos (descrição) existentes nos veículos, para os filtros; os modelos limitam-se à marca, se indicada.</summary>
+    Task<(List<string> Marcas, List<string> Modelos)> OpcoesFiltroAsync(string? marca, CancellationToken ct = default);
     Task<Veiculo?> ObterAsync(int id, CancellationToken ct = default);
     Task<Veiculo?> ObterPorVinAsync(string vin, CancellationToken ct = default);
     Task<Veiculo?> ObterPorMatriculaAsync(string matricula, CancellationToken ct = default);
