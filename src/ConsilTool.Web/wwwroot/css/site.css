@@ -79,8 +79,6 @@ body.sidebar-recolhida .ct-menu a { justify-content: center; padding-inline: 0; 
 .contador { display: block; text-decoration: none; color: var(--cor-texto); }
 .contador.ativo .ct-cartao { border: 2px solid var(--cor-destaque); }
 .tabela-valid td { vertical-align: middle; font-size: .85rem; }
-.tabela-valid input.cell-edit { min-width: 7rem; }
-.tabela-valid td.col-vin input { min-width: 12rem; font-family: Consolas, monospace; text-transform: uppercase; }
 .cmp-Existe { color: var(--cor-estado-validado); } .cmp-Parcial { color: var(--cor-estado-rejeitado); } .cmp-NaoExiste { color: var(--cor-estado-erro); }
 
 /* Paginação com a cor dos botões de importar (--cor-destaque) */
@@ -118,3 +116,16 @@ body.sidebar-recolhida .ct-menu a { justify-content: center; padding-inline: 0; 
 .ct-contador-icone { position: absolute; right: .75rem; top: .5rem; font-size: 2.6rem; color: rgba(0, 0, 0, .12); }
 .contador:hover .ct-cartao { box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
 .tabela-valid thead th { vertical-align: bottom; }
+
+/* Validação: células empilhadas para caber sem scroll horizontal */
+.tabela-valid td, .tabela-valid th { padding: .4rem .5rem; }
+.tabela-valid input.cell-edit, .tabela-valid select.cell-edit { width: 100%; min-width: 0; }
+.tabela-valid .rot { font-size: .7rem; text-transform: uppercase; letter-spacing: .03em; color: var(--cor-texto-suave); line-height: 1.1; }
+.tabela-valid .col-sel { white-space: nowrap; }
+.tabela-valid .col-id { min-width: 11rem; width: 13%; }
+.tabela-valid .col-id input { font-family: Consolas, monospace; }
+.tabela-valid .col-mm { width: 22%; }
+.tabela-valid .col-km { width: 8rem; }
+.tabela-valid .col-estado { width: 11rem; }
+.tabela-valid .col-obs { min-width: 8rem; }
+.tabela-valid .msg-erro { cursor: help; }

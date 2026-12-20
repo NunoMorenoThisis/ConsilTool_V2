@@ -25,42 +25,58 @@
     <a class="btn btn-sm btn-outline-secondary" asp-action="Erros"><i class="bi bi-bug"></i> Registo de erros de importação</a></div>
 </form>
 
+@* Tabela compacta: cada linha agrupa campos relacionados em células empilhadas (sem scroll horizontal em ecrãs normais) *@
 <div class="table-responsive"><table class="table table-sm table-striped table-hover table-ct tabela-valid">
   <thead><tr>
-    <th title="Escolher os registos a validar"><input type="checkbox" id="todosVal" title="Selecionar/desselecionar todos os visíveis para validar" /><div class="small fw-normal">Validar</div></th>
-    <th><input type="checkbox" id="todos" title="Selecionar/desselecionar todos os visíveis para importar" /><div class="small fw-normal">Importar</div></th>
-    <th>VIN</th><th>Matrícula</th><th>Marca</th><th>Modelo</th><th>Km</th><th>Tipo</th><th>Estado</th><th>Observações</th><th>Origem</th><th>Inserido</th><th>Na faturação</th><th></th></tr></thead>
+    <th class="col-sel" title="Escolher os registos a validar e a importar">
+      <label class="d-block small fw-normal"><input type="checkbox" id="todosVal" title="Selecionar/desselecionar todos os visíveis para validar" /> Validar</label>
+      <label class="d-block small fw-normal"><input type="checkbox" id="todos" title="Selecionar/desselecionar todos os visíveis para importar" /> Importar</label></th>
+    <th>VIN / Matrícula</th><th>Marca / Modelo</th><th>Km / Tipo</th><th>Estado</th><th>Observações</th><th>Origem</th><th class="text-end">Ações</th></tr></thead>
   <tbody>
   @foreach (var v in p.Itens)
   {
     var editavel = v.Estado != EstadoVeiculo.Importado;
     <tr data-id="@v.Id" data-marca="@v.CodMarca" data-modelo-texto="@v.ModeloTexto" data-marca-texto="@v.MarcaTexto">
-      <td>@if (editavel && v.Estado != EstadoVeiculo.Rejeitado) { <input type="checkbox" class="selval" /> }</td>
-      <td><input type="checkbox" class="sel" @(v.Selecionado ? "checked" : "") @(v.Estado == EstadoVeiculo.Validado ? "" : "disabled") /></td>
-      <td class="col-vin @Inc(v, "vin")">@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="vin" value="@v.Vin" maxlength="17" /> } else { @v.Vin }</td>
-      <td class="@Inc(v, "matricula")">@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="matricula" value="@v.Matricula" /> } else { @v.Matricula }
+      <td class="col-sel">
+        @if (editavel && v.Estado != EstadoVeiculo.Rejeitado) { <label class="d-block small"><input type="checkbox" class="selval" /> Validar</label> }
+        <label class="d-block small"><input type="checkbox" class="sel" @(v.Selecionado ? "checked" : "") @(v.Estado == EstadoVeiculo.Validado ? "" : "disabled") /> Importar</label></td>
+      <td class="col-id">
+        <div class="rot">VIN</div>
+        @if (editavel) { <input class="form-control form-control-sm cell-edit vin-input @Inc(v, "vin")" data-campo="vin" aria-label="VIN" value="@v.Vin" maxlength="17" /> } else { <div class="vin-input">@v.Vin</div> }
+        <div class="rot mt-1">Matrícula</div>
+        @if (editavel) { <input class="form-control form-control-sm cell-edit @Inc(v, "matricula")" data-campo="matricula" aria-label="Matrícula" value="@v.Matricula" /> } else { <div>@v.Matricula</div> }
         @if (!string.IsNullOrEmpty(v.MatriculaAnterior)) { <div class="small text-muted">orig.: @v.MatriculaAnterior</div> }</td>
-      <td class="@Inc(v, "marca")">
-        <span class="cmp-@(string.IsNullOrEmpty(v.CodMarca) ? "NaoExiste" : "Existe")">@(v.DescMarca ?? v.MarcaTexto ?? "—")</span>
-        @if (string.IsNullOrEmpty(v.CodMarca) && !string.IsNullOrEmpty(v.MarcaTexto)) { <div class="small text-muted">origem: @v.MarcaTexto</div> }
-        @if (editavel) { <div><a href="#" class="small resolver" data-tipo="marca"><i class="bi bi-search"></i> escolher</a></div> }</td>
-      <td class="@Inc(v, "modelo")">
-        <span class="cmp-@v.Comparacao">@(v.DescModelo ?? v.ModeloTexto ?? "—")</span>
-        @if (v.ModeloPorEquivalencia) { <span class="badge bg-info text-dark">por equivalência</span> }
-        @if (string.IsNullOrEmpty(v.CodModelo) && !string.IsNullOrEmpty(v.ModeloTexto)) { <div class="small text-muted">origem: @v.ModeloTexto</div> }
-        @if (editavel && !string.IsNullOrEmpty(v.CodMarca)) { <div><a href="#" class="small resolver" data-tipo="modelo"><i class="bi bi-search"></i> escolher</a></div> }
-        <div class="small cmp-@v.Comparacao">@(v.Comparacao == ComparacaoMarcaModelo.Existe ? "existe" : v.Comparacao == ComparacaoMarcaModelo.Parcial ? "existe parcialmente" : "não existe")</div></td>
-      <td class="@Inc(v, "km")">@if (editavel) { <input class="form-control form-control-sm cell-edit" style="min-width:5rem" data-campo="km" value="@v.Km" /> } else { @v.Km }</td>
-      <td>@if (editavel) { <select class="form-select form-select-sm cell-edit" data-campo="tipo"><option value="">—</option>@foreach (var t in Model.Tipos) { <option value="@t" selected="@(string.Equals(t, v.TipoImport?.Trim(), StringComparison.OrdinalIgnoreCase))">@t</option> }</select> } else { @v.TipoImport }</td>
-      <td class="estado"><span class="badge badge-estado-@v.Estado">@v.Estado</span>@if (!string.IsNullOrEmpty(v.MensagemErro)) { <div class="small text-danger msg">@v.MensagemErro</div> }
+      <td class="col-mm">
+        <div class="rot">Marca</div>
+        <div class="@Inc(v, "marca")">
+          <span class="cmp-@(string.IsNullOrEmpty(v.CodMarca) ? "NaoExiste" : "Existe")">@(v.DescMarca ?? v.MarcaTexto ?? "—")</span>
+          @if (string.IsNullOrEmpty(v.CodMarca) && !string.IsNullOrEmpty(v.MarcaTexto)) { <span class="small text-muted">(origem: @v.MarcaTexto)</span> }
+          @if (editavel) { <a href="#" class="small resolver ms-1" data-tipo="marca"><i class="bi bi-search"></i> escolher</a> }</div>
+        <div class="rot mt-1">Modelo</div>
+        <div class="@Inc(v, "modelo")">
+          <span class="cmp-@v.Comparacao">@(v.DescModelo ?? v.ModeloTexto ?? "—")</span>
+          @if (v.ModeloPorEquivalencia) { <span class="badge bg-info text-dark">por equivalência</span> }
+          @if (string.IsNullOrEmpty(v.CodModelo) && !string.IsNullOrEmpty(v.ModeloTexto)) { <span class="small text-muted">(origem: @v.ModeloTexto)</span> }
+          @if (editavel && !string.IsNullOrEmpty(v.CodMarca)) { <a href="#" class="small resolver ms-1" data-tipo="modelo"><i class="bi bi-search"></i> escolher</a> }
+          <div class="small cmp-@v.Comparacao">@(v.Comparacao == ComparacaoMarcaModelo.Existe ? "existe" : v.Comparacao == ComparacaoMarcaModelo.Parcial ? "existe parcialmente" : "não existe")</div></div></td>
+      <td class="col-km">
+        <div class="rot">Km</div>
+        @if (editavel) { <input class="form-control form-control-sm cell-edit @Inc(v, "km")" data-campo="km" aria-label="Km" value="@v.Km" /> } else { <div>@v.Km</div> }
+        <div class="rot mt-1">Tipo</div>
+        @if (editavel) { <select class="form-select form-select-sm cell-edit" data-campo="tipo" aria-label="Tipo"><option value="">—</option>@foreach (var t in Model.Tipos) { <option value="@t" selected="@(string.Equals(t, v.TipoImport?.Trim(), StringComparison.OrdinalIgnoreCase))">@t</option> }</select> } else { <div>@v.TipoImport</div> }</td>
+      <td class="estado col-estado"><span class="badge badge-estado-@v.Estado">@v.Estado</span>
+        @* O motivo do erro fica num tooltip no ícone "i" (em vez de ocupar espaço na linha) *@
+        @if (!string.IsNullOrEmpty(v.MensagemErro)) { <i class="bi bi-info-circle-fill text-danger ms-1 msg-erro" tabindex="0" role="img" aria-label="@v.MensagemErro" data-bs-toggle="tooltip" data-bs-placement="left" title="@v.MensagemErro"></i> }
         @if (!string.IsNullOrEmpty(v.ChaveFaturacaoExistente) && v.Estado != EstadoVeiculo.Importado)
         {
-          if (v.NovoProcessoConfirmado) { <div class="small"><span class="badge bg-info text-dark">Novo processo na viatura existente @v.ChaveFaturacaoExistente</span></div> }
-          else if (v.PorImportar) { <div class="mt-1 small">Viatura já existente na faturação (@v.ChaveFaturacaoExistente). Quer abrir um processo novo? <button type="button" class="btn btn-sm btn-warning novoproc"><i class="bi bi-folder-plus"></i> Abrir novo processo</button></div> }
+          if (v.NovoProcessoConfirmado) { <div class="small mt-1"><span class="badge bg-info text-dark">Novo processo na viatura existente @v.ChaveFaturacaoExistente</span></div> }
+          else if (v.PorImportar) { <div class="mt-1 small">Já existe na faturação (@v.ChaveFaturacaoExistente). <button type="button" class="btn btn-sm btn-warning novoproc mt-1"><i class="bi bi-folder-plus"></i> Abrir novo processo</button></div> }
         }</td>
-      <td>@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="obs" value="@v.Observacoes" /> } else { @v.Observacoes }</td>
-      <td>@v.Origem@if (!string.IsNullOrEmpty(v.FicheiroOrigem)) { <div class="small text-muted">@v.FicheiroOrigem@(v.LinhaOrigem is null ? "" : $" · l.{v.LinhaOrigem}")</div> }</td>
-      <td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+      <td class="col-obs">@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="obs" aria-label="Observações" value="@v.Observacoes" /> } else { @v.Observacoes }</td>
+      <td class="col-orig small">
+        <div>@v.Origem@if (!string.IsNullOrEmpty(v.FicheiroOrigem)) { <span class="text-muted"> · @v.FicheiroOrigem@(v.LinhaOrigem is null ? "" : $" · l.{v.LinhaOrigem}")</span> }</div>
+        <div class="text-muted" title="Inserido em">@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</div>
+        <div class="text-muted" title="Enviado para a faturação em"><i class="bi bi-send"></i> @(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</div></td>
       <td class="text-nowrap text-end">
         <a class="btn btn-sm btn-outline-secondary btn-icone" asp-controller="Veiculos" asp-action="Historico" asp-route-id="@v.Id" title="Ver histórico" aria-label="Ver histórico"><i class="bi bi-eye"></i></a>
         @if (v.Estado == EstadoVeiculo.Rejeitado) { <button class="btn btn-sm btn-outline-dark btn-icone acao" data-acao="Repor" title="Repor para validação" aria-label="Repor"><i class="bi bi-arrow-counterclockwise"></i></button> }
@@ -68,7 +84,7 @@
       </td>
     </tr>
   }
-  @if (!p.Itens.Any()) { <tr><td colspan="14" class="text-center text-muted py-4"><i class="bi bi-inbox fs-4 d-block"></i>Sem veículos neste filtro.</td></tr> }
+  @if (!p.Itens.Any()) { <tr><td colspan="8" class="text-center text-muted py-4"><i class="bi bi-inbox fs-4 d-block"></i>Sem veículos neste filtro.</td></tr> }
   </tbody></table></div>
 @{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, new() { ["escopo"] = Model.Escopo.ToString(), ["texto"] = Model.Texto, ["lote"] = Model.Lote, ["comErro"] = Model.ComErro?.ToString() }); }
 <partial name="_Paginacao" model="pag" />
@@ -93,6 +109,8 @@
   const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
   const post = (url, corpo) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }, body: JSON.stringify(corpo) }).then(r => r.json());
   const base = '@Url.Action("Index", "Validacao")'.replace(/\/Index$/, '').replace(/\/$/, '');
+  // Tooltips dos motivos de erro (ícone "i")
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
   const nSel = document.getElementById('nSel'), btnImp = document.getElementById('btnImportar');
   function pend(n) { nSel.textContent = n; btnImp.disabled = n == 0; }
   pend(@Model.SelecionadosValidos);
@@ -131,7 +149,7 @@
   document.querySelectorAll('.cell-edit').forEach(el => el.addEventListener('change', async () => {
     const tr = el.closest('tr'); const r = await post(base + '/EditarCampo', { id: +tr.dataset.id, campo: el.dataset.campo, valor: el.value });
     if (!r.ok) { ctToast(r.erro, 'erro'); setTimeout(() => location.reload(), 2500); return; }   // mostra o motivo antes de repor a linha
-    el.closest('td').classList.remove('campo-incerto');
+    (el.closest('.campo-incerto') || el).classList.remove('campo-incerto');
     tr.querySelector('.estado').innerHTML = '<span class="badge badge-estado-PorValidar">PorValidar</span>';
     const c = tr.querySelector('.sel'); if (c) { c.checked = false; c.disabled = true; }
     pend(document.querySelectorAll('.sel:checked').length);
