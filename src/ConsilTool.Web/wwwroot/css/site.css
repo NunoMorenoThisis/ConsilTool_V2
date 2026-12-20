@@ -1,16 +1,64 @@
-/* Layout da ConsilTool; as cores vêm de theme.css. */
-body { background: var(--cor-fundo); color: var(--cor-texto); }
-.ct-header { background: var(--cor-cabecalho); padding: .6rem 1.25rem; display: flex; align-items: center; gap: 1.5rem; }
-.ct-titulo { font-family: "Vipnagorgialla", sans-serif; font-weight: bold; font-style: italic; font-size: 2rem; color: var(--cor-titulo); text-decoration: none; }
-.ct-titulo:hover { color: var(--cor-titulo); }
-.ct-menu { background: var(--cor-menu-fundo); padding: 0 1.25rem .5rem; display: flex; gap: 1.25rem; align-items: center; }
-.ct-menu a { color: var(--cor-menu-texto); text-decoration: none; font-weight: 600; }
-.ct-menu a:hover, .ct-menu a.ativo { text-decoration: underline; }
+/* Layout da ConsilTool (estilo AdminLTE); as cores vêm de theme.css. */
+body { background: var(--cor-fundo); color: var(--cor-texto); font-size: .925rem; }
+h1, .h4 { font-weight: 600; }
+
+/* ---- Estrutura: barra lateral fixa + área principal ---- */
+.ct-sidebar { position: fixed; inset: 0 auto 0 0; width: var(--largura-sidebar); background: var(--cor-sidebar-fundo); display: flex; flex-direction: column; z-index: 1040; transition: width .2s, transform .2s; overflow-y: auto; }
+.ct-marca { display: block; padding: .9rem 1rem; border-bottom: 1px solid var(--cor-sidebar-separador); font-family: "Vipnagorgialla", sans-serif; font-weight: bold; font-style: italic; font-size: 1.9rem; line-height: 1.2; color: var(--cor-titulo); text-decoration: none; white-space: nowrap; }
+.ct-marca:hover { color: var(--cor-titulo); }
+.ct-menu { display: flex; flex-direction: column; gap: .15rem; padding: .75rem .5rem; }
+.ct-menu a { display: flex; align-items: center; gap: .75rem; padding: .55rem .75rem; border-radius: var(--raio); color: var(--cor-menu-texto); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.ct-menu a i { font-size: 1.1rem; width: 1.25rem; text-align: center; flex: none; }
+.ct-menu a:hover { background: var(--cor-sidebar-hover); }
+.ct-menu a.ativo { background: var(--cor-sidebar-ativo-fundo); color: var(--cor-sidebar-ativo-texto); }   /* página atual a laranja */
+.ct-principal { margin-left: var(--largura-sidebar); min-height: 100vh; display: flex; flex-direction: column; transition: margin-left .2s; }
+.ct-topo { background: var(--cor-cabecalho); color: var(--cor-menu-texto); display: flex; align-items: center; gap: 1rem; padding: .5rem 1.25rem; position: sticky; top: 0; z-index: 1030; }
+.ct-topo .btn-menu { color: var(--cor-menu-texto); border: 0; background: transparent; font-size: 1.4rem; line-height: 1; padding: .1rem .4rem; }
 .ct-pesquisa { margin-left: auto; display: flex; gap: .4rem; }
 .ct-pesquisa input { width: 14rem; }
-.ct-user { color: var(--cor-menu-texto); font-size: .9rem; }
+.ct-user { display: flex; align-items: center; gap: .5rem; font-size: .9rem; margin: 0; }
 .ct-user button { color: var(--cor-menu-texto); }
-.ct-cartao { background: var(--cor-cartao); border: 1px solid var(--cor-borda); border-radius: .4rem; padding: 1rem; }
+.ct-conteudo { flex: 1; padding: 1rem 1.5rem 2rem; }
+.ct-rodape { padding: .6rem 1.5rem; font-size: .8rem; color: var(--cor-texto-suave); border-top: 1px solid var(--cor-borda); }
+
+/* Barra lateral recolhida (só ícones) */
+body.sidebar-recolhida .ct-sidebar { width: var(--largura-sidebar-recolhida); }
+body.sidebar-recolhida .ct-principal { margin-left: var(--largura-sidebar-recolhida); }
+body.sidebar-recolhida .ct-marca { font-size: 0; }
+body.sidebar-recolhida .ct-marca::first-letter { font-size: 1.9rem; }
+body.sidebar-recolhida .ct-menu a span { display: none; }
+body.sidebar-recolhida .ct-menu a { justify-content: center; padding-inline: 0; }
+
+/* Ecrãs pequenos: a barra lateral esconde-se e abre por cima do conteúdo */
+@media (max-width: 991.98px) {
+  .ct-sidebar { transform: translateX(-100%); width: var(--largura-sidebar) !important; }
+  .ct-principal, body.sidebar-recolhida .ct-principal { margin-left: 0; }
+  body.sidebar-aberta .ct-sidebar { transform: none; }
+  body.sidebar-recolhida .ct-marca { font-size: 1.9rem; }
+  body.sidebar-recolhida .ct-menu a span { display: inline; }
+  .ct-fundo-menu { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); z-index: 1035; display: none; }
+  body.sidebar-aberta .ct-fundo-menu { display: block; }
+  .ct-pesquisa input { width: 9rem; }
+  .ct-conteudo { padding: .75rem; }
+}
+
+/* Breadcrumbs */
+.ct-breadcrumb { font-size: .85rem; margin-bottom: .75rem; --bs-breadcrumb-divider-color: var(--cor-texto-suave); }
+.ct-breadcrumb .breadcrumb { margin: 0; }
+.ct-breadcrumb a { color: var(--cor-destaque); text-decoration: none; }
+.ct-breadcrumb .active { color: var(--cor-texto-suave); }
+
+/* Toasts (sucesso e erro) */
+.ct-toasts { z-index: 1090; }
+.toast.ct-toast-ok { border-left: 4px solid var(--cor-estado-validado); }
+.toast.ct-toast-erro { border-left: 4px solid var(--cor-estado-erro); }
+
+/* Login (sem barra lateral) */
+.ct-solo { max-width: 26rem; margin: 6vh auto 0; padding: 0 1rem; }
+.ct-solo .ct-marca-solo { display: block; text-align: center; margin-bottom: 1rem; font-family: "Vipnagorgialla", sans-serif; font-weight: bold; font-style: italic; font-size: 2.6rem; color: var(--cor-cabecalho); text-decoration: none; }
+
+/* ---- Componentes comuns ---- */
+.ct-cartao { background: var(--cor-cartao); border: 1px solid var(--cor-borda-suave); border-top: 3px solid var(--cor-destaque); border-radius: var(--raio); padding: 1rem; box-shadow: var(--sombra-cartao); }
 .ct-total { font-size: 2rem; font-weight: 700; }
 .badge-estado-PorValidar { background: var(--cor-estado-porvalidar); }
 .badge-estado-Validado { background: var(--cor-estado-validado); }
@@ -39,3 +87,25 @@ body { background: var(--cor-fundo); color: var(--cor-texto); }
 .pagination { --bs-pagination-color: var(--cor-destaque); --bs-pagination-hover-color: var(--cor-destaque); --bs-pagination-focus-color: var(--cor-destaque);
   --bs-pagination-active-bg: var(--cor-destaque); --bs-pagination-active-border-color: var(--cor-destaque); --bs-pagination-active-color: #fff;
   --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(193, 85, 0, .25); }
+
+/* Cartão com cabeçalho (título + ações) */
+.ct-cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: -1rem -1rem 1rem; padding: .7rem 1rem; background: var(--cor-cartao-cabecalho); border-bottom: 1px solid var(--cor-borda-suave); font-weight: 600; }
+/* Tabelas */
+.table-ct thead th { background: var(--cor-cartao-cabecalho); border-bottom: 2px solid var(--cor-borda-suave); white-space: nowrap; }
+.table-ct { border-radius: var(--raio); box-shadow: var(--sombra-cartao); }
+.table-ct th a.ordem { color: inherit; text-decoration: none; }
+.table-ct th a.ordem:hover { color: var(--cor-destaque); }
+/* Botões de ação por linha (só ícone) */
+.btn-icone { padding: .15rem .45rem; line-height: 1.2; }
+.btn-icone i { font-size: .95rem; }
+/* Formulários: foco e erro com a cor de destaque */
+.form-control:focus, .form-select:focus { border-color: var(--cor-destaque); box-shadow: 0 0 0 .2rem rgba(193, 85, 0, .2); }
+.form-label { font-weight: 600; margin-bottom: .2rem; }
+.form-text { font-size: .8rem; }
+.field-validation-error { display: block; font-size: .82rem; color: var(--cor-estado-erro); margin-top: .15rem; }
+.ct-secao { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--cor-texto-suave); border-bottom: 1px solid var(--cor-borda-suave); padding-bottom: .25rem; margin: 1.25rem 0 .75rem; }
+.ct-secao:first-child { margin-top: 0; }
+/* Tom Select na cor da aplicação */
+.ts-wrapper.focus .ts-control { border-color: var(--cor-destaque); box-shadow: 0 0 0 .2rem rgba(193, 85, 0, .2); }
+.ts-dropdown .active { background: var(--cor-destaque); color: #fff; }
+.is-invalid + .ts-wrapper .ts-control, .input-validation-error + .ts-wrapper .ts-control { border-color: var(--cor-estado-erro); }

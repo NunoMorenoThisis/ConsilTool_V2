@@ -3,6 +3,11 @@
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     string Ativo(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "ativo" : "";
     var autenticado = User.Identity?.IsAuthenticated == true;
+    // Breadcrumbs: Início > secção (controlador) > página atual (título da vista)
+    var secoes = new Dictionary<string, string> { ["Importar"] = "Importar", ["Validacao"] = "Validação", ["Veiculos"] = "Veículos", ["Equivalencias"] = "Equivalências",
+        ["IA"] = "Inteligência Artificial", ["Utilizadores"] = "Utilizadores", ["Pesquisa"] = "Pesquisa", ["Conta"] = "Conta" };
+    secoes.TryGetValue(ctrl ?? "", out var secao);
+    var titulo = ViewData["Title"]?.ToString();
 }
 <!DOCTYPE html>
 <html lang="pt-PT">
@@ -11,49 +16,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ConsilTool</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/tom-select/tom-select.bootstrap5.min.css" />
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <div class="ct-header">
-            <a class="ct-titulo" asp-controller="Painel" asp-action="Index">ConsilTool</a>
-            @if (autenticado && AppPermissions.Tem(perfis, Opcao.Veiculos))
+@if (autenticado)
+{
+    @* Barra lateral vertical: o item da página atual fica a laranja (classe "ativo") *@
+    <aside class="ct-sidebar" aria-label="Menu principal">
+        <a class="ct-marca" asp-controller="Painel" asp-action="Index">ConsilTool</a>
+        <nav class="ct-menu">
+            <a class="@Ativo("Painel")" asp-controller="Painel" asp-action="Index" title="Painel"><i class="bi bi-speedometer2"></i><span>Painel</span></a>
+            @if (AppPermissions.Tem(perfis, Opcao.Importar)) { <a class="@Ativo("Importar")" asp-controller="Importar" asp-action="Index" title="Importar"><i class="bi bi-cloud-upload"></i><span>Importar</span></a> }
+            @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Validacao")" asp-controller="Validacao" asp-action="Index" title="Validação"><i class="bi bi-check2-square"></i><span>Validação</span></a> }
+            @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Veiculos")" asp-controller="Veiculos" asp-action="Index" title="Veículos"><i class="bi bi-car-front"></i><span>Veículos</span></a> }
+            @if (AppPermissions.Tem(perfis, Opcao.Equivalencias)) { <a class="@Ativo("Equivalencias")" asp-controller="Equivalencias" asp-action="Index" title="Equivalências"><i class="bi bi-arrow-left-right"></i><span>Equivalências</span></a> }
+            @if (AppPermissions.Tem(perfis, Opcao.InteligenciaArtificial)) { <a class="@Ativo("IA")" asp-controller="IA" asp-action="Index" title="Inteligência Artificial"><i class="bi bi-stars"></i><span>Inteligência Artificial</span></a> }
+            @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index" title="Utilizadores"><i class="bi bi-people"></i><span>Utilizadores</span></a> }
+        </nav>
+    </aside>
+    <div class="ct-fundo-menu" id="fundoMenu"></div>
+    <div class="ct-principal">
+        <header class="ct-topo">
+            <button type="button" class="btn-menu" id="btnMenu" aria-label="Abrir ou fechar o menu"><i class="bi bi-list"></i></button>
+            @if (AppPermissions.Tem(perfis, Opcao.Veiculos))
             {
                 @* Pesquisa global por matrícula, sempre visível *@
                 <form class="ct-pesquisa" asp-controller="Pesquisa" asp-action="Index" method="get">
                     <input class="form-control form-control-sm" name="q" placeholder="Pesquisar matrícula…" aria-label="Pesquisar matrícula" />
-                    <button class="btn btn-sm btn-ct" type="submit">Ir</button>
+                    <button class="btn btn-sm btn-ct" type="submit" aria-label="Pesquisar"><i class="bi bi-search"></i></button>
                 </form>
             }
-            @if (autenticado)
+            <form class="ct-user @(AppPermissions.Tem(perfis, Opcao.Veiculos) ? "" : "ms-auto")" asp-controller="Conta" asp-action="Logout" method="post">
+                <i class="bi bi-person-circle"></i> @(User.FindFirst("nome")?.Value ?? User.Identity!.Name)
+                <button type="submit" class="btn btn-link btn-sm" title="Terminar sessão"><i class="bi bi-box-arrow-right"></i> Sair</button>
+            </form>
+        </header>
+        <main class="ct-conteudo">
+            @if (titulo != null && ctrl != "Painel")
             {
-                <form class="ct-user" asp-controller="Conta" asp-action="Logout" method="post">
-                    @(User.FindFirst("nome")?.Value ?? User.Identity!.Name)
-                    <button type="submit" class="btn btn-link btn-sm">Terminar sessão</button>
-                </form>
+                <nav class="ct-breadcrumb" aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a asp-controller="Painel" asp-action="Index"><i class="bi bi-house-door"></i> Início</a></li>
+                        @if (secao != null && secao != titulo)
+                        {
+                            <li class="breadcrumb-item"><a asp-controller="@ctrl" asp-action="Index">@secao</a></li>
+                        }
+                        <li class="breadcrumb-item active" aria-current="page">@titulo</li>
+                    </ol>
+                </nav>
             }
-        </div>
-        @if (autenticado)
-        {
-            <nav class="ct-menu">
-                <a class="@Ativo("Painel")" asp-controller="Painel" asp-action="Index">Painel</a>
-                @if (AppPermissions.Tem(perfis, Opcao.Importar)) { <a class="@Ativo("Importar")" asp-controller="Importar" asp-action="Index">Importar</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Validacao")" asp-controller="Validacao" asp-action="Index">Validação</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.Veiculos)) { <a class="@Ativo("Veiculos")" asp-controller="Veiculos" asp-action="Index">Veículos</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.Equivalencias)) { <a class="@Ativo("Equivalencias")" asp-controller="Equivalencias" asp-action="Index">Equivalências</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.InteligenciaArtificial)) { <a class="@Ativo("IA")" asp-controller="IA" asp-action="Index">Inteligência Artificial</a> }
-                @if (AppPermissions.Tem(perfis, Opcao.Ferramentas)) { <a class="@Ativo("Utilizadores")" asp-controller="Utilizadores" asp-action="Index">Utilizadores</a> }
-            </nav>
-        }
-    </header>
-    <main class="container-fluid py-3 px-4">
-        @if (TempData["ok"] is string ok) { <div class="alert alert-success">@ok</div> }
-        @if (TempData["erro"] is string erro) { <div class="alert alert-danger">@erro</div> }
+            @RenderBody()
+        </main>
+        <footer class="ct-rodape">ConsilTool</footer>
+    </div>
+}
+else
+{
+    @* Sem sessão (login, acesso negado): página simples e centrada *@
+    <main class="ct-solo">
+        <span class="ct-marca-solo">ConsilTool</span>
         @RenderBody()
     </main>
+}
+    @* Toasts: mensagens do TempData e do JavaScript (ctToast) *@
+    <div class="toast-container position-fixed top-0 end-0 p-3 ct-toasts" id="ctToasts"></div>
+    <div id="ctToastDados" hidden data-ok="@(TempData["ok"] as string)" data-erro="@(TempData["erro"] as string)"></div>
+    @* Modal de confirmação partilhado: formulários com data-confirmar="…" *@
+    <div class="modal fade" id="ctConfirmar" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title h5">Confirmar</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+            <div class="modal-body ct-confirmar-texto"></div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" class="btn btn-danger ct-confirmar-ok">Confirmar</button></div>
+        </div></div>
+    </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/tom-select/tom-select.complete.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
