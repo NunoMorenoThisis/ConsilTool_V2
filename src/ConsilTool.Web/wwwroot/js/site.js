@@ -34,24 +34,23 @@
     if (dados.dataset.erro) window.ctToast(dados.dataset.erro, 'erro');
   }
 
-  // Confirmação ao eliminar: <form data-confirmar="Texto"> abre o modal em vez de confirm()
+  // Confirmação (modal partilhado): ctConfirmar(texto) devolve uma promessa true/false;
+  // <form data-confirmar="Texto"> usa-a automaticamente antes de submeter
   const modalEl = document.getElementById('ctConfirmar');
-  if (modalEl && window.bootstrap) {
-    const modal = new bootstrap.Modal(modalEl);
-    let formAlvo = null;
+  let resolver = null, confirmado = false;
+  const modal = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+  window.ctConfirmar = function (texto) {
+    if (!modal) return Promise.resolve(window.confirm(texto));
+    return new Promise(res => { resolver = res; confirmado = false; modalEl.querySelector('.ct-confirmar-texto').textContent = texto; modal.show(); });
+  };
+  if (modal) {
+    modalEl.querySelector('.ct-confirmar-ok').addEventListener('click', () => { confirmado = true; modal.hide(); });
+    modalEl.addEventListener('hidden.bs.modal', () => { if (resolver) { const r = resolver; resolver = null; r(confirmado); } });
     document.addEventListener('submit', function (e) {
       const f = e.target;
       if (!(f instanceof HTMLFormElement) || !f.dataset.confirmar || f.dataset.confirmado) return;
       e.preventDefault();
-      formAlvo = f;
-      modalEl.querySelector('.ct-confirmar-texto').textContent = f.dataset.confirmar;
-      modal.show();
-    });
-    modalEl.querySelector('.ct-confirmar-ok').addEventListener('click', function () {
-      if (!formAlvo) return;
-      formAlvo.dataset.confirmado = '1';                              // evita novo pedido de confirmação
-      modal.hide();
-      formAlvo.requestSubmit();
+      ctConfirmar(f.dataset.confirmar).then(ok => { if (ok) { f.dataset.confirmado = '1'; f.requestSubmit(); } });
     });
   }
 

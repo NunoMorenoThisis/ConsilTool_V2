@@ -112,3 +112,9 @@ body.sidebar-recolhida .ct-menu a { justify-content: center; padding-inline: 0; 
 /* Campo inválido (jquery-validation e servidor) */
 .input-validation-error { border-color: var(--cor-estado-erro) !important; }
 .input-validation-error:focus { box-shadow: 0 0 0 .2rem rgba(220, 53, 69, .2) !important; }
+
+/* Contadores da validação (estilo "small box" do AdminLTE) */
+.ct-contador { position: relative; overflow: hidden; }
+.ct-contador-icone { position: absolute; right: .75rem; top: .5rem; font-size: 2.6rem; color: rgba(0, 0, 0, .12); }
+.contador:hover .ct-cartao { box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
+.tabela-valid thead th { vertical-align: bottom; }

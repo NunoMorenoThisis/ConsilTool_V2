@@ -6,26 +6,26 @@
 }
 @Html.AntiForgeryToken()
 <div class="row g-3 mb-3">
-  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.PorImportar ? "ativo" : "")" asp-action="Index" asp-route-escopo="PorImportar"><div class="ct-cartao"><div>Por importar</div><div class="ct-total">@Model.PorImportar</div></div></a></div>
-  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Importados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Importados"><div class="ct-cartao"><div>Já importados</div><div class="ct-total">@Model.Importados</div></div></a></div>
-  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Rejeitados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Rejeitados"><div class="ct-cartao"><div>Rejeitados</div><div class="ct-total">@Model.Rejeitados</div></div></a></div>
+  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.PorImportar ? "ativo" : "")" asp-action="Index" asp-route-escopo="PorImportar"><div class="ct-cartao ct-contador"><i class="bi bi-hourglass-split ct-contador-icone"></i><div class="text-muted">Por importar</div><div class="ct-total">@Model.PorImportar</div></div></a></div>
+  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Importados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Importados"><div class="ct-cartao ct-contador"><i class="bi bi-check2-circle ct-contador-icone"></i><div class="text-muted">Já importados</div><div class="ct-total">@Model.Importados</div></div></a></div>
+  <div class="col-md-3"><a class="contador @(Model.Escopo == EscopoValidacao.Rejeitados ? "ativo" : "")" asp-action="Index" asp-route-escopo="Rejeitados"><div class="ct-cartao ct-contador"><i class="bi bi-x-octagon ct-contador-icone"></i><div class="text-muted">Rejeitados</div><div class="ct-total">@Model.Rejeitados</div></div></a></div>
   <div class="col-md-3 d-flex flex-column justify-content-center gap-2">
-    <button type="button" class="btn btn-ct w-100" id="btnValidarSel" disabled>Validar selecionados (<span id="nVal">0</span>)</button>
-    <form asp-action="Validar" method="post"><button class="btn btn-outline-dark w-100 btn-sm">Validar todos os por importar</button></form>
-    <form asp-action="Importar" method="post" id="formImportar"><button class="btn btn-dark w-100" id="btnImportar" disabled>Importar para a base de dados (<span id="nSel">@Model.SelecionadosValidos</span>)</button></form>
+    <button type="button" class="btn btn-ct w-100" id="btnValidarSel" disabled><i class="bi bi-check2-square"></i> Validar selecionados (<span id="nVal">0</span>)</button>
+    <form asp-action="Validar" method="post"><button class="btn btn-outline-dark w-100 btn-sm"><i class="bi bi-check2-all"></i> Validar todos os por importar</button></form>
+    <form asp-action="Importar" method="post" id="formImportar" data-confirmar="Vai importar os veículos selecionados para a base de dados de faturação. Continuar?"><button class="btn btn-dark w-100" id="btnImportar" disabled><i class="bi bi-box-arrow-in-right"></i> Importar para a base de dados (<span id="nSel">@Model.SelecionadosValidos</span>)</button></form>
   </div>
 </div>
 
-<form method="get" class="ct-cartao mb-3 row g-2 align-items-end">
+<form method="get" class="ct-cartao mb-3 row g-2 align-items-end" id="filtros">
   <input type="hidden" name="escopo" value="@Model.Escopo" />
-  <div class="col-md-4"><label class="form-label">Pesquisa</label><input name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="VIN, matrícula, marca, modelo" /></div>
-  <div class="col-md-2"><label class="form-label">Estado</label><select name="comErro" class="form-select form-select-sm"><option value="">Todos</option><option value="true" selected="@(Model.ComErro == true)">Só com erro</option><option value="false" selected="@(Model.ComErro == false)">Sem erro</option></select></div>
-  <div class="col-md-6"><button class="btn btn-sm btn-ct">Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-escopo="@Model.Escopo">Limpar</a>
-    <a class="btn btn-sm btn-outline-dark" asp-action="Exportar" asp-route-escopo="@Model.Escopo" asp-route-texto="@Model.Texto" asp-route-lote="@Model.Lote" asp-route-comErro="@Model.ComErro">Exportar Excel</a>
-    <a class="btn btn-sm btn-outline-secondary" asp-action="Erros">Registo de erros de importação</a></div>
+  <div class="col-md-4"><label class="form-label" for="f-texto">Pesquisa</label><input id="f-texto" name="texto" value="@Model.Texto" class="form-control form-control-sm" placeholder="VIN, matrícula, marca, modelo" /></div>
+  <div class="col-md-2"><label class="form-label" for="f-erro">Estado</label><select id="f-erro" name="comErro" class="form-select form-select-sm"><option value="">Todos</option><option value="true" selected="@(Model.ComErro == true)">Só com erro</option><option value="false" selected="@(Model.ComErro == false)">Sem erro</option></select></div>
+  <div class="col-md-6 d-flex flex-wrap gap-1"><button class="btn btn-sm btn-ct"><i class="bi bi-funnel"></i> Filtrar</button> <a class="btn btn-sm btn-outline-secondary" asp-action="Index" asp-route-escopo="@Model.Escopo"><i class="bi bi-x-lg"></i> Limpar</a>
+    <a class="btn btn-sm btn-outline-dark" asp-action="Exportar" asp-route-escopo="@Model.Escopo" asp-route-texto="@Model.Texto" asp-route-lote="@Model.Lote" asp-route-comErro="@Model.ComErro"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="Erros"><i class="bi bi-bug"></i> Registo de erros de importação</a></div>
 </form>
 
-<div class="table-responsive"><table class="table table-sm table-striped table-ct tabela-valid">
+<div class="table-responsive"><table class="table table-sm table-striped table-hover table-ct tabela-valid">
   <thead><tr>
     <th title="Escolher os registos a validar"><input type="checkbox" id="todosVal" title="Selecionar/desselecionar todos os visíveis para validar" /><div class="small fw-normal">Validar</div></th>
     <th><input type="checkbox" id="todos" title="Selecionar/desselecionar todos os visíveis para importar" /><div class="small fw-normal">Importar</div></th>
@@ -43,12 +43,12 @@
       <td class="@Inc(v, "marca")">
         <span class="cmp-@(string.IsNullOrEmpty(v.CodMarca) ? "NaoExiste" : "Existe")">@(v.DescMarca ?? v.MarcaTexto ?? "—")</span>
         @if (string.IsNullOrEmpty(v.CodMarca) && !string.IsNullOrEmpty(v.MarcaTexto)) { <div class="small text-muted">origem: @v.MarcaTexto</div> }
-        @if (editavel) { <div><a href="#" class="small resolver" data-tipo="marca">escolher</a></div> }</td>
+        @if (editavel) { <div><a href="#" class="small resolver" data-tipo="marca"><i class="bi bi-search"></i> escolher</a></div> }</td>
       <td class="@Inc(v, "modelo")">
         <span class="cmp-@v.Comparacao">@(v.DescModelo ?? v.ModeloTexto ?? "—")</span>
         @if (v.ModeloPorEquivalencia) { <span class="badge bg-info text-dark">por equivalência</span> }
         @if (string.IsNullOrEmpty(v.CodModelo) && !string.IsNullOrEmpty(v.ModeloTexto)) { <div class="small text-muted">origem: @v.ModeloTexto</div> }
-        @if (editavel && !string.IsNullOrEmpty(v.CodMarca)) { <div><a href="#" class="small resolver" data-tipo="modelo">escolher</a></div> }
+        @if (editavel && !string.IsNullOrEmpty(v.CodMarca)) { <div><a href="#" class="small resolver" data-tipo="modelo"><i class="bi bi-search"></i> escolher</a></div> }
         <div class="small cmp-@v.Comparacao">@(v.Comparacao == ComparacaoMarcaModelo.Existe ? "existe" : v.Comparacao == ComparacaoMarcaModelo.Parcial ? "existe parcialmente" : "não existe")</div></td>
       <td class="@Inc(v, "km")">@if (editavel) { <input class="form-control form-control-sm cell-edit" style="min-width:5rem" data-campo="km" value="@v.Km" /> } else { @v.Km }</td>
       <td>@if (editavel) { <select class="form-select form-select-sm cell-edit" data-campo="tipo"><option value="">—</option>@foreach (var t in Model.Tipos) { <option value="@t" selected="@(string.Equals(t, v.TipoImport?.Trim(), StringComparison.OrdinalIgnoreCase))">@t</option> }</select> } else { @v.TipoImport }</td>
@@ -56,19 +56,19 @@
         @if (!string.IsNullOrEmpty(v.ChaveFaturacaoExistente) && v.Estado != EstadoVeiculo.Importado)
         {
           if (v.NovoProcessoConfirmado) { <div class="small"><span class="badge bg-info text-dark">Novo processo na viatura existente @v.ChaveFaturacaoExistente</span></div> }
-          else if (v.PorImportar) { <div class="mt-1 small">Viatura já existente na faturação (@v.ChaveFaturacaoExistente). Quer abrir um processo novo? <button type="button" class="btn btn-sm btn-warning novoproc">Abrir novo processo</button></div> }
+          else if (v.PorImportar) { <div class="mt-1 small">Viatura já existente na faturação (@v.ChaveFaturacaoExistente). Quer abrir um processo novo? <button type="button" class="btn btn-sm btn-warning novoproc"><i class="bi bi-folder-plus"></i> Abrir novo processo</button></div> }
         }</td>
       <td>@if (editavel) { <input class="form-control form-control-sm cell-edit" data-campo="obs" value="@v.Observacoes" /> } else { @v.Observacoes }</td>
       <td>@v.Origem@if (!string.IsNullOrEmpty(v.FicheiroOrigem)) { <div class="small text-muted">@v.FicheiroOrigem@(v.LinhaOrigem is null ? "" : $" · l.{v.LinhaOrigem}")</div> }</td>
       <td>@v.CriadoEm.ToString("dd/MM/yyyy HH:mm")</td><td>@(v.ImportadoEm?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
-      <td class="text-nowrap">
-        <a class="btn btn-sm btn-outline-secondary" asp-controller="Veiculos" asp-action="Historico" asp-route-id="@v.Id">Histórico</a>
-        @if (v.Estado == EstadoVeiculo.Rejeitado) { <button class="btn btn-sm btn-outline-dark acao" data-acao="Repor">Repor</button> }
-        else if (editavel) { <button class="btn btn-sm btn-outline-danger acao" data-acao="Rejeitar">Rejeitar</button> }
+      <td class="text-nowrap text-end">
+        <a class="btn btn-sm btn-outline-secondary btn-icone" asp-controller="Veiculos" asp-action="Historico" asp-route-id="@v.Id" title="Ver histórico" aria-label="Ver histórico"><i class="bi bi-eye"></i></a>
+        @if (v.Estado == EstadoVeiculo.Rejeitado) { <button class="btn btn-sm btn-outline-dark btn-icone acao" data-acao="Repor" title="Repor para validação" aria-label="Repor"><i class="bi bi-arrow-counterclockwise"></i></button> }
+        else if (editavel) { <button class="btn btn-sm btn-outline-danger btn-icone acao" data-acao="Rejeitar" title="Rejeitar" aria-label="Rejeitar"><i class="bi bi-x-circle"></i></button> }
       </td>
     </tr>
   }
-  @if (!p.Itens.Any()) { <tr><td colspan="14" class="text-center text-muted">Sem veículos neste filtro.</td></tr> }
+  @if (!p.Itens.Any()) { <tr><td colspan="14" class="text-center text-muted py-4"><i class="bi bi-inbox fs-4 d-block"></i>Sem veículos neste filtro.</td></tr> }
   </tbody></table></div>
 @{ var pag = new PaginacaoVm(p.Pagina, p.TotalPaginas, p.Total, p.TamanhoPagina, new() { ["escopo"] = Model.Escopo.ToString(), ["texto"] = Model.Texto, ["lote"] = Model.Lote, ["comErro"] = Model.ComErro?.ToString() }); }
 <partial name="_Paginacao" model="pag" />
@@ -117,9 +117,9 @@
 
   // Viatura já existente na faturação: confirmar que se abre só um processo novo (não se insere a viatura)
   document.querySelectorAll('.novoproc').forEach(b => b.addEventListener('click', async () => {
-    if (!confirm('A viatura já existe na faturação. Vai ser aberto apenas um processo novo (a viatura não é inserida de novo). Confirma?')) return;
+    if (!await ctConfirmar('A viatura já existe na faturação. Vai ser aberto apenas um processo novo (a viatura não é inserida de novo). Confirma?')) return;
     const r = await post(base + '/ConfirmarNovoProcesso', { id: +b.closest('tr').dataset.id });
-    if (!r.ok) { alert(r.erro); return; } location.reload();
+    if (!r.ok) { ctToast(r.erro, 'erro'); return; } location.reload();
   }));
 
   // Rejeitar / Repor
@@ -130,17 +130,18 @@
   // Edição em linha: grava ao sair do campo; depois da edição o estado volta a "por validar"
   document.querySelectorAll('.cell-edit').forEach(el => el.addEventListener('change', async () => {
     const tr = el.closest('tr'); const r = await post(base + '/EditarCampo', { id: +tr.dataset.id, campo: el.dataset.campo, valor: el.value });
-    if (!r.ok) { alert(r.erro); location.reload(); return; }
+    if (!r.ok) { ctToast(r.erro, 'erro'); setTimeout(() => location.reload(), 2500); return; }   // mostra o motivo antes de repor a linha
     el.closest('td').classList.remove('campo-incerto');
     tr.querySelector('.estado').innerHTML = '<span class="badge badge-estado-PorValidar">PorValidar</span>';
     const c = tr.querySelector('.sel'); if (c) { c.checked = false; c.disabled = true; }
     pend(document.querySelectorAll('.sel:checked').length);
   }));
 
-  // Importar: pede confirmação com o número de veículos
-  document.getElementById('formImportar').addEventListener('submit', e => {
-    if (!confirm(`Vai importar ${nSel.textContent} veículo(s) para a base de dados de faturação. Continuar?`)) e.preventDefault();
-  });
+  // Importar: o modal de confirmação (data-confirmar do formulário) mostra o número de veículos
+  const formImp = document.getElementById('formImportar');
+  const textoImp = () => `Vai importar ${nSel.textContent} veículo(s) para a base de dados de faturação. Continuar?`;
+  formImp.dataset.confirmar = textoImp();
+  formImp.addEventListener('submit', () => { formImp.dataset.confirmar = textoImp(); }, true);
 
   // --- Resolução de marca/modelo ---
   const $ = id => document.getElementById(id); let atual = null, marcas = null;
